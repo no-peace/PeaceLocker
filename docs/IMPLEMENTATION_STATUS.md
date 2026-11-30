@@ -84,4 +84,4 @@ No workflow run or status check is recorded for the current branch head. The con
 
 ## Release warning
 
-The Rust rewrite is not production-ready. It has not passed compilation, runtime, platform, or independent security review. Do not use it to protect real data. The legacy C++ source files remain in the repository, while `main` now includes the experimental Rust rewrite.
+The Rust rewrite is not production-ready. It has not passed compilation, runtime, platform, or independent security review. Do not use it to protect real data. The legacy C++ source files, old `Peace_Vault.exe` binary, and obsolete `build.bat` script have been removed from the repository. `main` contains the experimental Rust implementation only.
