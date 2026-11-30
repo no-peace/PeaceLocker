@@ -1,9 +1,6 @@
 # PeaceLocker
 
-PeaceLocker is a Windows-focused desktop application project for configurable protection and activity restrictions. The repository currently contains two implementation tracks:
-
-- **Legacy C++ application:** retained as a reference implementation.
-- **PeaceLocker 2.0 (Rust):** the active rewrite, developed on `rewrite/rust-v2`.
+PeaceLocker is a Windows-focused desktop application project for configurable protection and activity restrictions. The repository now contains the Rust implementation only. The legacy C++ sources, old executable, and obsolete C++ build script have been removed. The Rust rewrite is merged into `main`.
 
 > [!WARNING]
 > **The Rust rewrite is an experimental development build, not a working security product.** It has not been compiled or runtime-tested in this environment or independently security-reviewed. The GUI now provides an interactive ASCII/monospace console, first-run PIN setup and unlock, one-time recovery-code display, encrypted rule persistence, and opt-in read-only Windows process, Explorer and foreground-browser observers. It is still experimental, has not been compile-tested, and does not enforce blocking. Do not rely on this branch to protect files, accounts, or devices.
@@ -111,13 +108,6 @@ git switch main
 git pull origin main
 ```
 
-If the branch is not present in your local clone yet:
-
-```powershell
-git fetch origin
-git switch --track origin/rewrite/rust-v2
-```
-
 Check that you are on the correct branch before making changes:
 
 ```powershell
@@ -125,7 +115,7 @@ git branch --show-current
 git status
 ```
 
-The legacy C++ source is kept at the repository root. The Rust implementation is under `crates/`.
+The Rust implementation is under `crates/`; there is no legacy C++ application or prebuilt legacy executable in the repository.
 
 ## Build and run
 
@@ -275,7 +265,7 @@ PeaceLocker/
 │   ├── PEACELOCKER_V2_ROADMAP.md
 │   ├── IMPLEMENTATION_STATUS.md
 │   └── PHASE_*.md
-└── [legacy C++ source files]
+└── docs/
 ```
 
 ### Crate responsibilities
@@ -366,8 +356,8 @@ Read these documents for design details and implementation decisions:
 
 ## Contributing
 
-1. Work on `rewrite/rust-v2` for Rust rewrite changes.
-2. Keep the legacy C++ implementation intact unless a task explicitly targets it.
+1. Create a focused feature branch from the latest `main` for each change.
+2. Keep the Rust workspace and crate boundaries consistent with the architecture documentation.
 3. Make focused changes and add tests for new behavior.
 4. Run formatting, Clippy, tests and a Windows build before considering a change validated.
 5. Update the implementation status and roadmap when milestone scope changes.
