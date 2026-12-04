@@ -218,7 +218,9 @@ impl<P: KeyProtector> EncryptedStore<P> {
     pub fn restore_backup(&self) -> Result<(), StoreError> {
         let backup = self.load_backup()?;
         backup.validate()?;
-        let bytes = read_bounded(&backup_path(&self.path))?;
+        // Re-encrypt the recovered document with a fresh DEK instead of
+        // copying the old envelope. Keep the known-good backup untouched.
+        let bytes = encode_document(&self.protector, &backup)?;
         atomic_write(&self.path, &bytes)
     }
 
@@ -476,7 +478,10 @@ mod tests {
         fs::write(&path, b"corrupt").unwrap();
         assert!(store.save(&first).is_err());
         assert!(store.load_backup().unwrap() == first);
+        let backup_before_restore = fs::read(backup_path(&path)).unwrap();
         store.restore_backup().unwrap();
         assert!(store.load().unwrap() == first);
+        assert_eq!(fs::read(backup_path(&path)).unwrap(), backup_before_restore);
+        assert_ne!(fs::read(&path).unwrap(), backup_before_restore);
     }
 }
