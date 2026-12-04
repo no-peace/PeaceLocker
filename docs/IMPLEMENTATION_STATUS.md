@@ -1,6 +1,6 @@
 # Rust v2 implementation status
 
-Last updated: 2026-11-27
+Last updated: 2026-12-04
 
 ## Current milestone
 
@@ -22,7 +22,7 @@ Validation pending: compilation, formatting, Clippy, security tests, DPAPI integ
 
 ## Phase 2 — encrypted storage and migration
 
-Implemented: versioned encrypted configuration document, fresh DEK per write, DPAPI-protected key, authenticated envelope, bounded I/O, atomic replacement, validated backup/restore, lockout state, typed validated rule collection with backward-compatible default for older schema-v1 files, read-only legacy text parser, DPAPI legacy importer, and rejection of plaintext fallback.
+Implemented: versioned encrypted configuration document, fresh DEK per write, DPAPI-protected key, authenticated envelope, bounded I/O, atomic replacement, validated backup/restore with fresh-key re-encryption on restore, lockout state, typed validated rule collection with backward-compatible default for older schema-v1 files, read-only legacy text parser, DPAPI legacy importer, and rejection of plaintext fallback.
 
 Implemented additionally: Windows DPAPI-backed PIN session orchestration for first-run setup and unlock, persisted failed-attempt/lockout transitions, one-time recovery-code generation, and authenticated rule-snapshot persistence API.
 
@@ -80,7 +80,7 @@ The root [README.md](../README.md) now documents prerequisites, branch setup, bu
 
 ## Validation environment
 
-No workflow run or status check is recorded for the current branch head. The connected local terminal was unavailable and the execution environment has no rustc or cargo, so no local compile/test result is claimed. Source review does not replace Cargo check, formatting, Clippy, or Windows runtime testing.
+The Rust CI workflow now runs on pushes to `main` and `rewrite/**`, and includes workspace check, formatting, Clippy, tests and a release application build. No workflow run or status check is recorded for the current branch head. The connected local terminal was unavailable and the execution environment has no rustc or cargo, so no local compile/test result is claimed. Source review does not replace Cargo check, formatting, Clippy, or Windows runtime testing.
 
 ## Release warning
 
