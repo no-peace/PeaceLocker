@@ -44,7 +44,7 @@ pub trait KeyProtector {
     fn unprotect_key(&self, protected: &[u8]) -> Result<DataKey, KeyProtectionError>;
 }
 
-#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct BlockedItem {
     pub target_type: String,
@@ -52,7 +52,7 @@ pub struct BlockedItem {
     pub label: String,
 }
 
-#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct ConfigDocument {
     pub schema_version: u32,
