@@ -3,6 +3,7 @@ name: Rust CI
 on:
   push:
     branches:
+      - main
       - "rewrite/**"
   pull_request:
     branches:
@@ -32,8 +33,14 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all -- --check
 
+      - name: Check workspace
+        run: cargo check --workspace
+
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Run tests
         run: cargo test --workspace
+
+      - name: Build release application
+        run: cargo build --release -p peacelocker-app
