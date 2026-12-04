@@ -64,7 +64,7 @@ The editor is a management interface only. `Block` is currently a stored policy 
 - [x] Build egui first-run setup, PIN confirmation, unlock and recovery-code display screens.
 - [ ] Resolve and secure the per-user data directory and verify Windows ACLs.
 - [x] Connect app startup and rule CRUD to the authenticated session.
-- [ ] Implement recovery-code consumption and PIN change workflows.
+- [x] Implement recovery-code consumption and PIN change workflows (session API and tests added; UI integration remains pending).
 - [ ] Validate compilation, tests and Windows DPAPI runtime behavior.
 
 
@@ -78,7 +78,7 @@ The editor is a management interface only. `Block` is currently a stored policy 
 - [x] Resolve the encrypted store beneath the current user's LOCALAPPDATA.
 - [x] Load persisted rules after successful authentication.
 - [x] Persist rule create/edit/enable/disable/delete changes through the authenticated session.
-- [ ] Implement recovery-code unlock/consumption and PIN change.
+- [x] Implement recovery-code unlock/consumption and PIN change at the security-session API level; UI integration remains pending.
 - [ ] Verify data-directory ACLs and reparse-point behavior; implement single-instance coordination.
 - [ ] Persist durable event history and connect remaining settings.
 - [ ] Run Cargo check, rustfmt, Clippy, workspace tests, and Windows runtime validation.
