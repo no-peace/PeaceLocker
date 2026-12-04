@@ -32,7 +32,7 @@
 - [x] Browser URL detection and supported-browser UI Automation adapters (runtime/browser-version validation pending).
 - [x] In-memory rule-management UI for create, edit, enable/disable and delete.
 - [x] Extend the encrypted configuration document with typed, validated, bounded rule records; retain compatibility with older schema-v1 documents that omit the new field.
-- [ ] Wire desktop startup and rule mutations to the encrypted store after PIN setup/unlock is available.
+- [x] Wire desktop startup and rule mutations to the encrypted store after PIN setup/unlock became available.
 - [ ] Durable event history.
 
 The process monitor is opt-in and read-only. Rule matches are decisions only;
@@ -46,7 +46,7 @@ no process suspension, termination, or filesystem blocking is implemented.
 - [x] Support create, edit, enable/disable and delete operations.
 - [x] Allocate non-zero rule IDs and handle ID-space exhaustion.
 - [x] Add core tests for rule replacement, enabled-state changes and no-op revisions.
-- [ ] Connect rule changes to the encrypted configuration store so they survive restart.
+- [x] Connect rule changes to the encrypted configuration store so they survive restart on Windows.
 - [ ] Add rule conflict/duplicate-target guidance and richer validation feedback.
 - [ ] Add durable event history and notification delivery.
 
@@ -61,9 +61,9 @@ The editor is a management interface only. `Block` is currently a stored policy 
 - [x] Persist failed PIN attempts and lockout state before returning authentication outcomes.
 - [x] Ensure failed or locked-out authentication never returns an authenticated session.
 - [x] Add an authenticated rule-snapshot persistence API that preserves unrelated settings.
-- [ ] Build egui first-run setup, PIN confirmation, unlock and recovery-code screens.
+- [x] Build egui first-run setup, PIN confirmation, unlock and recovery-code display screens.
 - [ ] Resolve and secure the per-user data directory and verify Windows ACLs.
-- [ ] Connect app startup and rule CRUD to the authenticated session.
+- [x] Connect app startup and rule CRUD to the authenticated session.
 - [ ] Implement recovery-code consumption and PIN change workflows.
 - [ ] Validate compilation, tests and Windows DPAPI runtime behavior.
 
