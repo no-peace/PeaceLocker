@@ -5,9 +5,9 @@ use std::{os::windows::ffi::OsStringExt, sync::mpsc::{self, Receiver, RecvTimeou
 use peacelocker_monitor::{normalize_browser_url, BrowserObservation, BrowserWindowIdentity};
 use thiserror::Error;
 use windows::{
-    core::VARIANT,
     Win32::{
-        System::Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED},
+        Foundation::HWND,
+        System::{Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED}, Variant::VARIANT},
         UI::Accessibility::{CUIAutomation, IUIAutomation, IUIAutomationValuePattern, TreeScope_Descendants, UIA_AutomationIdPropertyId, UIA_ValuePatternId},
     },
 };
@@ -99,7 +99,7 @@ fn enumerate_active_browser(automation: &IUIAutomation) -> Result<Option<Browser
     let mut pid = 0u32;
     if unsafe { GetWindowThreadProcessId(hwnd, &mut pid) } == 0 || pid == 0 { return Ok(None); }
     let Some((browser, creation_time)) = browser_process(pid) else { return Ok(None); };
-    let root = unsafe { automation.ElementFromHandle(hwnd) }.map_err(|_| ())?;
+    let root = unsafe { automation.ElementFromHandle(HWND(hwnd)) }.map_err(|_| ())?;
     // Restrict reads to known browser address-bar AutomationIds. Never scan
     // arbitrary Edit controls, which may contain passwords or page form data.
     let ids: &[&str] = match browser.as_str() {
