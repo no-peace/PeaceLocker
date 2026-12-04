@@ -157,8 +157,10 @@ impl SecuritySession {
         new_pin: &[u8],
         now_unix: u64,
     ) -> Result<(), SecuritySessionError> {
-        if !verify_pin(current_pin, &self.config.pin_verifier)? {
-            return Err(SecuritySessionError::InvalidCurrentPin);
+        match verify_pin(current_pin, &self.config.pin_verifier) {
+            Ok(()) => {}
+            Err(PinError::Mismatch) => return Err(SecuritySessionError::InvalidCurrentPin),
+            Err(error) => return Err(SecuritySessionError::Pin(error)),
         }
 
         let mut next = self.config.clone();
