@@ -103,7 +103,10 @@ impl SecuritySession {
             &mut config.lockout,
             now_unix,
         )?;
-        config.revision = config.revision.saturating_add(1);
+        config.revision = config
+            .revision
+            .checked_add(1)
+            .ok_or(StoreError::InvalidConfiguration)?;
         config.updated_at_unix = config.updated_at_unix.max(now_unix);
         store.save(&config)?;
         match outcome {
