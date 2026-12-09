@@ -9,6 +9,7 @@ The Rust rewrite has been merged into `main`; ongoing development may continue o
 - Seven-crate Rust workspace and native egui desktop application.
 - Interactive ASCII/monospace console with working section navigation.
 - First-run PIN/passphrase setup, unlock, persisted lockout, one-time recovery-code display and lock action.
+- Windows security-session APIs and source tests for single-use recovery-code unlock/PIN replacement and authenticated PIN changes; the desktop UI for those operations is still pending.
 - DPAPI-backed authenticated session and encrypted configuration store.
 - Encrypted persistence for rule create/edit/enable/disable/delete operations on Windows.
 - Argon2id PIN verifier, AES-256-GCM encryption, fresh single-use data keys, and current-user DPAPI key protection.
@@ -24,7 +25,7 @@ The Monitoring panel provides manual Start/Stop controls for process, Explorer a
 
 ## Outstanding work
 
-- Recovery-code unlock/consumption and PIN change.
+- User-facing recovery-code unlock/consumption and PIN-change screens (the underlying Windows session APIs and source tests are present).
 - Explicit ACL verification, reparse-point hardening and single-instance coordination.
 - Durable event history and notification delivery.
 - Legacy migration preview and confirmation UI.
