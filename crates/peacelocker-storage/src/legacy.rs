@@ -100,8 +100,8 @@ pub fn parse_legacy_text(input: &str) -> Result<LegacyImportReport, LegacyImport
         };
 
         match key {
-            "pin" | "pinsalt" | "piniter" | "pinv" | "pepper" | "pinfail"
-            | "pinlock" | "recsalt" | "rechash" | "hmac" => {
+            "pin" | "pinsalt" | "piniter" | "pinv" | "pepper" | "pinfail" | "pinlock"
+            | "recsalt" | "rechash" | "hmac" => {
                 report.credential_reset_required = true;
                 if key == "hmac" {
                     report.warnings.push(
@@ -109,25 +109,35 @@ pub fn parse_legacy_text(input: &str) -> Result<LegacyImportReport, LegacyImport
                             .to_owned(),
                     );
                 }
-                if !report.ignored_sensitive_fields.iter().any(|field| field == key) {
+                if !report
+                    .ignored_sensitive_fields
+                    .iter()
+                    .any(|field| field == key)
+                {
                     report.ignored_sensitive_fields.push(key.to_owned());
                 }
             }
             "auto" => {
                 if !seen.insert(key) {
-                    report.warnings.push("duplicate auto setting; last value used".into());
+                    report
+                        .warnings
+                        .push("duplicate auto setting; last value used".into());
                 }
                 report.settings.auto_start = parse_bool(value)?;
             }
             "shell" => {
                 if !seen.insert(key) {
-                    report.warnings.push("duplicate shell setting; last value used".into());
+                    report
+                        .warnings
+                        .push("duplicate shell setting; last value used".into());
                 }
                 report.settings.shell_integration = parse_bool(value)?;
             }
             "logall" => {
                 if !seen.insert(key) {
-                    report.warnings.push("duplicate logall setting; last value used".into());
+                    report
+                        .warnings
+                        .push("duplicate logall setting; last value used".into());
                 }
                 report.settings.activity_logging_enabled = parse_bool(value)?;
             }
@@ -138,7 +148,9 @@ pub fn parse_legacy_text(input: &str) -> Result<LegacyImportReport, LegacyImport
                     report.settings.webhook_url = Some(value.to_owned());
                 } else {
                     report.settings.webhook_url = None;
-                    report.warnings.push("webhook URL omitted because it is not a bounded HTTPS URL".into());
+                    report
+                        .warnings
+                        .push("webhook URL omitted because it is not a bounded HTTPS URL".into());
                 }
             }
             "b" => {
@@ -207,7 +219,10 @@ mod tests {
         assert!(report.settings.shell_integration);
         assert!(!report.settings.activity_logging_enabled);
         assert_eq!(report.settings.blocked_items.len(), 1);
-        assert_eq!(report.settings.webhook_url.as_deref(), Some("https://discord.com/api/webhooks/example"));
+        assert_eq!(
+            report.settings.webhook_url.as_deref(),
+            Some("https://discord.com/api/webhooks/example")
+        );
     }
 
     #[test]

@@ -9,15 +9,15 @@ use std::{ffi::OsString, os::windows::ffi::OsStringExt};
 use peacelocker_monitor::{ProcessIdentity, ProcessSnapshot};
 use thiserror::Error;
 use windows_sys::Win32::{
-    Foundation::{CloseHandle, GetLastError, FILETIME, HANDLE, ERROR_NO_MORE_FILES},
+    Foundation::{CloseHandle, ERROR_NO_MORE_FILES, FILETIME, GetLastError, HANDLE},
     System::{
         Diagnostics::ToolHelp::{
             CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
             TH32CS_SNAPPROCESS,
         },
         Threading::{
-            GetProcessTimes, OpenProcess, QueryFullProcessImageNameW,
-            PROCESS_QUERY_LIMITED_INFORMATION,
+            GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+            QueryFullProcessImageNameW,
         },
     },
 };
@@ -81,8 +81,7 @@ pub fn enumerate_processes() -> Result<ProcessEnumeration, ProcessEnumerationErr
                 match query_process(process, pid, name) {
                     Some(observation) => result.processes.push(observation),
                     None => {
-                        result.inaccessible_count =
-                            result.inaccessible_count.saturating_add(1);
+                        result.inaccessible_count = result.inaccessible_count.saturating_add(1);
                     }
                 }
             }
@@ -111,16 +110,7 @@ fn query_process(process: HANDLE, pid: u32, name: String) -> Option<ProcessSnaps
     let mut kernel: FILETIME = unsafe { std::mem::zeroed() };
     let mut user: FILETIME = unsafe { std::mem::zeroed() };
     // SAFETY: process is a live handle opened with PROCESS_QUERY_LIMITED_INFORMATION.
-    if unsafe {
-        GetProcessTimes(
-            process,
-            &mut creation,
-            &mut exit,
-            &mut kernel,
-            &mut user,
-        )
-    } == 0
-    {
+    if unsafe { GetProcessTimes(process, &mut creation, &mut exit, &mut kernel, &mut user) } == 0 {
         return None;
     }
 
@@ -135,17 +125,14 @@ fn query_process(process: HANDLE, pid: u32, name: String) -> Option<ProcessSnaps
     // SAFETY: process is a valid query handle and path_buffer has path_len
     // writable UTF-16 elements. The API updates path_len with characters used.
     let executable_path = if unsafe {
-        QueryFullProcessImageNameW(
-            process,
-            0,
-            path_buffer.as_mut_ptr(),
-            &mut path_len,
-        )
+        QueryFullProcessImageNameW(process, 0, path_buffer.as_mut_ptr(), &mut path_len)
     } != 0
     {
-        Some(OsString::from_wide(&path_buffer[..path_len as usize])
-            .to_string_lossy()
-            .into_owned())
+        Some(
+            OsString::from_wide(&path_buffer[..path_len as usize])
+                .to_string_lossy()
+                .into_owned(),
+        )
     } else {
         None
     };
@@ -161,7 +148,10 @@ fn query_process(process: HANDLE, pid: u32, name: String) -> Option<ProcessSnaps
 }
 
 fn nul_terminated(value: &[u16]) -> String {
-    let end = value.iter().position(|unit| *unit == 0).unwrap_or(value.len());
+    let end = value
+        .iter()
+        .position(|unit| *unit == 0)
+        .unwrap_or(value.len());
     OsString::from_wide(&value[..end])
         .to_string_lossy()
         .into_owned()
@@ -180,7 +170,6 @@ impl Drop for HandleGuard {
         }
     }
 }
-
 
 #[cfg(test)]
 mod tests {

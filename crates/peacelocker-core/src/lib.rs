@@ -10,7 +10,5 @@ pub use engine::{
     RuleMatch,
 };
 pub use events::{EventQueue, MonitorEvent, MonitorEventKind, MonitorSource, QueueInsert};
-pub use rules::{
-    ObservedTarget, Rule, RuleAction, RuleTargetKind, RuleValidationError,
-};
+pub use rules::{ObservedTarget, Rule, RuleAction, RuleTargetKind, RuleValidationError};
 pub use state::{AppSnapshot, ProtectionStatus};

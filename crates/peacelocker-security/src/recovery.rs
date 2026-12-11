@@ -55,7 +55,9 @@ impl RecoveryCodeSet {
     /// Restore verifiers from an already authenticated encrypted store.
     pub fn from_stored_verifiers(hashes: Vec<String>) -> Result<Self, RecoveryCodeError> {
         if hashes.len() > MAX_RECOVERY_CODES
-            || hashes.iter().any(|hash| hash.len() > 512 || !hash.starts_with("$argon2id$"))
+            || hashes
+                .iter()
+                .any(|hash| hash.len() > 512 || !hash.starts_with("$argon2id$"))
         {
             return Err(RecoveryCodeError::HashingFailed);
         }
@@ -80,9 +82,11 @@ pub fn generate_recovery_codes(count: usize) -> Result<RecoveryCodeBundle, Recov
     for _ in 0..count {
         let mut random = [0_u8; 16];
         getrandom(&mut random).map_err(|_| RecoveryCodeError::RandomUnavailable)?;
-        let code = random.iter().map(|byte| format!("{byte:02X}")).collect::<String>();
-        let verifier =
-            hash_pin(code.as_bytes()).map_err(|_| RecoveryCodeError::HashingFailed)?;
+        let code = random
+            .iter()
+            .map(|byte| format!("{byte:02X}"))
+            .collect::<String>();
+        let verifier = hash_pin(code.as_bytes()).map_err(|_| RecoveryCodeError::HashingFailed)?;
         codes.push(code);
         hashes.push(verifier);
     }
@@ -117,7 +121,13 @@ mod tests {
 
     #[test]
     fn count_is_bounded() {
-        assert!(matches!(generate_recovery_codes(0), Err(RecoveryCodeError::InvalidCount)));
-        assert!(matches!(generate_recovery_codes(17), Err(RecoveryCodeError::InvalidCount)));
+        assert!(matches!(
+            generate_recovery_codes(0),
+            Err(RecoveryCodeError::InvalidCount)
+        ));
+        assert!(matches!(
+            generate_recovery_codes(17),
+            Err(RecoveryCodeError::InvalidCount)
+        ));
     }
 }

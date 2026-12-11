@@ -4,8 +4,7 @@
 //! is used. Failure is returned to the caller; there is no plaintext fallback.
 
 use peacelocker_security::{
-    DataKey, EncryptedEnvelope, EncryptionError, SecretError, decrypt_with_aad,
-    encrypt_with_aad,
+    DataKey, EncryptedEnvelope, EncryptionError, SecretError, decrypt_with_aad, encrypt_with_aad,
 };
 use serde::{Deserialize, Serialize};
 use std::{ffi::c_void, ptr, slice};
@@ -121,7 +120,8 @@ fn copy_and_free_output(output: CRYPT_INTEGER_BLOB) -> Result<Vec<u8>, DpapiErro
     }
 
     // SAFETY: DPAPI guarantees cbData readable bytes at pbData on success.
-    let mut bytes = unsafe { slice::from_raw_parts(output.pbData, output.cbData as usize) }.to_vec();
+    let mut bytes =
+        unsafe { slice::from_raw_parts(output.pbData, output.cbData as usize) }.to_vec();
 
     // Clear DPAPI's allocation before releasing it. This is especially
     // important for CryptUnprotectData, whose output contains the raw DEK.
@@ -136,7 +136,6 @@ fn copy_and_free_output(output: CRYPT_INTEGER_BLOB) -> Result<Vec<u8>, DpapiErro
     }
     Ok(bytes)
 }
-
 
 /// Current-user DPAPI implementation for the platform-neutral encrypted store.
 pub struct DpapiKeyProtector;
@@ -208,7 +207,11 @@ pub fn open_configuration(
         return Err(ProtectedStorageError::InvalidProtectedKey);
     }
     let key = unprotect_data_key(&envelope.protected_dek)?;
-    Ok(decrypt_with_aad(&key, &envelope.payload, &envelope.protected_dek)?)
+    Ok(decrypt_with_aad(
+        &key,
+        &envelope.payload,
+        &envelope.protected_dek,
+    )?)
 }
 
 #[cfg(test)]

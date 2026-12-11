@@ -187,13 +187,7 @@ mod tests {
         authenticate_pin(b"wrong", &verifier, &mut state, 3).unwrap();
 
         assert_eq!(
-            authenticate_pin(
-                b"correct-pin",
-                &verifier,
-                &mut state,
-                3 + LOCKOUT_SECONDS
-            )
-            .unwrap(),
+            authenticate_pin(b"correct-pin", &verifier, &mut state, 3 + LOCKOUT_SECONDS).unwrap(),
             PinAuthOutcome::Authenticated
         );
     }

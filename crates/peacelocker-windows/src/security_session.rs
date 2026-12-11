@@ -4,8 +4,13 @@
 //! the data-encryption key. No default PIN or plaintext fallback exists.
 
 use peacelocker_security::{
+<<<<<<< HEAD
     AuthError, LockoutState, PinAuthOutcome, PinError, RecoveryCodeError,
     authenticate_pin, generate_recovery_codes, hash_pin, verify_pin, RecoveryCodeSet,
+=======
+    AuthError, LockoutState, PinAuthOutcome, PinError, RecoveryCodeError, authenticate_pin,
+    generate_recovery_codes, hash_pin,
+>>>>>>> 3245969 (idk)
 };
 use peacelocker_storage::{ConfigDocument, EncryptedStore, StoreError};
 use thiserror::Error;
@@ -81,7 +86,9 @@ impl SecuritySession {
         store.create(&config)?;
         Ok((
             Self { store, config },
-            SetupResult { recovery_codes: recovery.codes },
+            SetupResult {
+                recovery_codes: recovery.codes,
+            },
         ))
     }
 
@@ -97,6 +104,7 @@ impl SecuritySession {
             return Err(SecuritySessionError::NotConfigured);
         }
         let mut config = store.load()?;
+<<<<<<< HEAD
         let outcome = authenticate_pin(
             pin,
             &config.pin_verifier,
@@ -107,11 +115,19 @@ impl SecuritySession {
             .revision
             .checked_add(1)
             .ok_or(StoreError::InvalidConfiguration)?;
+=======
+        let outcome = authenticate_pin(pin, &config.pin_verifier, &mut config.lockout, now_unix)?;
+        config.revision = config.revision.saturating_add(1);
+>>>>>>> 3245969 (idk)
         config.updated_at_unix = config.updated_at_unix.max(now_unix);
         store.save(&config)?;
         match outcome {
-            PinAuthOutcome::Authenticated => Ok(UnlockResult::Authenticated(Self { store, config })),
-            PinAuthOutcome::Rejected { attempts_remaining } => Ok(UnlockResult::Rejected { attempts_remaining }),
+            PinAuthOutcome::Authenticated => {
+                Ok(UnlockResult::Authenticated(Self { store, config }))
+            }
+            PinAuthOutcome::Rejected { attempts_remaining } => {
+                Ok(UnlockResult::Rejected { attempts_remaining })
+            }
             PinAuthOutcome::LockedOut { until_unix } => Ok(UnlockResult::LockedOut { until_unix }),
         }
     }
@@ -189,7 +205,9 @@ impl SecuritySession {
     ) -> Result<(), SecuritySessionError> {
         let mut next = self.config.clone();
         next.rules = rules;
-        next.revision = next.revision.checked_add(1)
+        next.revision = next
+            .revision
+            .checked_add(1)
             .ok_or(StoreError::InvalidConfiguration)?;
         next.updated_at_unix = next.updated_at_unix.max(now_unix);
         self.store.save(&next)?;
@@ -197,7 +215,6 @@ impl SecuritySession {
         Ok(())
     }
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -265,9 +282,8 @@ mod tests {
     fn setup_unlock_and_rule_persistence_round_trip() {
         let directory = tempfile::tempdir().expect("temporary directory");
         let path = directory.path().join("config.enc");
-        let (session, setup) =
-            SecuritySession::setup(&path, b"test passphrase", 1_800_000_000)
-                .expect("first-run setup succeeds");
+        let (session, setup) = SecuritySession::setup(&path, b"test passphrase", 1_800_000_000)
+            .expect("first-run setup succeeds");
         drop(session);
         assert_eq!(setup.recovery_codes.len(), RECOVERY_CODE_COUNT);
 
@@ -278,7 +294,9 @@ mod tests {
 
         assert!(matches!(
             SecuritySession::unlock(&path, b"incorrect", 1_800_000_001),
-            Ok(UnlockResult::Rejected { attempts_remaining: 2 })
+            Ok(UnlockResult::Rejected {
+                attempts_remaining: 2
+            })
         ));
 
         let unlocked = SecuritySession::unlock(&path, b"test passphrase", 1_800_000_002)
@@ -296,7 +314,8 @@ mod tests {
             RuleAction::Notify,
         )
         .expect("valid rule");
-        session.save_rules(vec![rule.clone()], 1_800_000_003)
+        session
+            .save_rules(vec![rule.clone()], 1_800_000_003)
             .expect("rule snapshot persists");
         drop(session);
 

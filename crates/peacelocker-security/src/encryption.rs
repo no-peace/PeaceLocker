@@ -72,14 +72,20 @@ pub fn encrypt_with_aad(
 
     let mut nonce_bytes = [0_u8; 12];
     getrandom(&mut nonce_bytes).map_err(|_| EncryptionError::RandomUnavailable)?;
-    let cipher = Aes256Gcm::new_from_slice(key.expose())
-        .map_err(|_| EncryptionError::EncryptionFailed)?;
+    let cipher =
+        Aes256Gcm::new_from_slice(key.expose()).map_err(|_| EncryptionError::EncryptionFailed)?;
     let nonce = Nonce::from_slice(&nonce_bytes);
     let mut aad = Vec::with_capacity(ASSOCIATED_DATA.len() + external_aad.len());
     aad.extend_from_slice(ASSOCIATED_DATA);
     aad.extend_from_slice(external_aad);
     let ciphertext = cipher
-        .encrypt(nonce, Payload { msg: plaintext, aad: &aad })
+        .encrypt(
+            nonce,
+            Payload {
+                msg: plaintext,
+                aad: &aad,
+            },
+        )
         .map_err(|_| EncryptionError::EncryptionFailed)?;
 
     Ok(EncryptedEnvelope {
@@ -91,10 +97,7 @@ pub fn encrypt_with_aad(
 }
 
 /// Authenticate and decrypt an envelope. No plaintext is returned on failure.
-pub fn decrypt(
-    key: &DataKey,
-    envelope: &EncryptedEnvelope,
-) -> Result<Vec<u8>, EncryptionError> {
+pub fn decrypt(key: &DataKey, envelope: &EncryptedEnvelope) -> Result<Vec<u8>, EncryptionError> {
     decrypt_with_aad(key, envelope, &[])
 }
 
@@ -116,15 +119,18 @@ pub fn decrypt_with_aad(
         return Err(EncryptionError::InvalidEnvelope);
     }
 
-    let cipher = Aes256Gcm::new_from_slice(key.expose())
-        .map_err(|_| EncryptionError::InvalidEnvelope)?;
+    let cipher =
+        Aes256Gcm::new_from_slice(key.expose()).map_err(|_| EncryptionError::InvalidEnvelope)?;
     let mut aad = Vec::with_capacity(ASSOCIATED_DATA.len() + external_aad.len());
     aad.extend_from_slice(ASSOCIATED_DATA);
     aad.extend_from_slice(external_aad);
     cipher
         .decrypt(
             Nonce::from_slice(&envelope.nonce),
-            Payload { msg: envelope.ciphertext.as_ref(), aad: &aad },
+            Payload {
+                msg: envelope.ciphertext.as_ref(),
+                aad: &aad,
+            },
         )
         .map_err(|_| EncryptionError::AuthenticationFailed)
 }
@@ -137,7 +143,10 @@ mod tests {
     fn authenticated_round_trip() {
         let key = DataKey::generate().expect("CSPRNG available");
         let envelope = encrypt(&key, b"private settings").expect("encryption succeeds");
-        assert_eq!(decrypt(&key, &envelope).expect("authentication succeeds"), b"private settings");
+        assert_eq!(
+            decrypt(&key, &envelope).expect("authentication succeeds"),
+            b"private settings"
+        );
     }
 
     #[test]
@@ -145,7 +154,10 @@ mod tests {
         let key = DataKey::generate().expect("CSPRNG available");
         let mut envelope = encrypt(&key, b"private settings").expect("encryption succeeds");
         envelope.ciphertext[0] ^= 0x01;
-        assert_eq!(decrypt(&key, &envelope), Err(EncryptionError::AuthenticationFailed));
+        assert_eq!(
+            decrypt(&key, &envelope),
+            Err(EncryptionError::AuthenticationFailed)
+        );
     }
 
     #[test]
@@ -153,20 +165,27 @@ mod tests {
         let first = DataKey::generate().expect("CSPRNG available");
         let second = DataKey::generate().expect("CSPRNG available");
         let envelope = encrypt(&first, b"private settings").expect("encryption succeeds");
-        assert_eq!(decrypt(&second, &envelope), Err(EncryptionError::AuthenticationFailed));
+        assert_eq!(
+            decrypt(&second, &envelope),
+            Err(EncryptionError::AuthenticationFailed)
+        );
     }
 
     #[test]
     fn a_data_key_can_encrypt_only_once() {
         let key = DataKey::generate().expect("CSPRNG available");
         encrypt(&key, b"first").expect("first encryption succeeds");
-        assert_eq!(encrypt(&key, b"second"), Err(EncryptionError::KeyAlreadyUsed));
+        assert_eq!(
+            encrypt(&key, b"second"),
+            Err(EncryptionError::KeyAlreadyUsed)
+        );
     }
 
     #[test]
     fn external_metadata_is_authenticated() {
         let key = DataKey::generate().expect("CSPRNG available");
-        let envelope = encrypt_with_aad(&key, b"settings", b"wrapped-key-a").expect("encryption succeeds");
+        let envelope =
+            encrypt_with_aad(&key, b"settings", b"wrapped-key-a").expect("encryption succeeds");
         assert!(decrypt_with_aad(&key, &envelope, b"wrapped-key-a").is_ok());
         assert_eq!(
             decrypt_with_aad(&key, &envelope, b"wrapped-key-b"),
@@ -179,6 +198,9 @@ mod tests {
         let key = DataKey::generate().expect("CSPRNG available");
         let mut envelope = encrypt(&key, b"data").expect("encryption succeeds");
         envelope.format_version = 99;
-        assert_eq!(decrypt(&key, &envelope), Err(EncryptionError::InvalidEnvelope));
+        assert_eq!(
+            decrypt(&key, &envelope),
+            Err(EncryptionError::InvalidEnvelope)
+        );
     }
 }

@@ -73,8 +73,7 @@ impl ProcessTracker {
 
         for (pid, current) in &next {
             let is_new_lifetime = self.current.get(pid).is_none_or(|previous| {
-                previous.identity.creation_time_100ns
-                    != current.identity.creation_time_100ns
+                previous.identity.creation_time_100ns != current.identity.creation_time_100ns
             });
             if is_new_lifetime {
                 changes.push(ProcessChange {
@@ -124,7 +123,11 @@ mod tests {
         let mut tracker = ProcessTracker::default();
         let changes = tracker.update([process(10, 100, "one.exe"), process(20, 200, "two.exe")]);
         assert_eq!(changes.len(), 2);
-        assert!(changes.iter().all(|change| change.kind == ProcessChangeKind::Started));
+        assert!(
+            changes
+                .iter()
+                .all(|change| change.kind == ProcessChangeKind::Started)
+        );
     }
 
     #[test]
@@ -157,7 +160,10 @@ mod tests {
     #[test]
     fn duplicate_pid_in_snapshot_is_deterministic() {
         let mut tracker = ProcessTracker::default();
-        let changes = tracker.update([process(10, 100, "first.exe"), process(10, 200, "second.exe")]);
+        let changes = tracker.update([
+            process(10, 100, "first.exe"),
+            process(10, 200, "second.exe"),
+        ]);
         assert_eq!(changes.len(), 1);
         assert_eq!(changes[0].process.name, "first.exe");
     }

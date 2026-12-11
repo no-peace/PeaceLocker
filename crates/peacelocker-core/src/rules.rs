@@ -100,12 +100,16 @@ impl Rule {
     }
 
     pub fn matches(&self, observed: &ObservedTarget) -> bool {
-        if !self.enabled || self.target_kind != observed.kind { return false; }
+        if !self.enabled || self.target_kind != observed.kind {
+            return false;
+        }
         let expected = normalize(self.target_kind, &self.target);
         let actual = normalize(observed.kind, &observed.value);
         if self.target_kind == RuleTargetKind::FolderPath {
             path_is_same_or_child(&expected, &actual)
-        } else { expected == actual }
+        } else {
+            expected == actual
+        }
     }
 }
 
@@ -117,18 +121,29 @@ pub struct ObservedTarget {
 
 impl ObservedTarget {
     pub fn new(kind: RuleTargetKind, value: impl Into<String>) -> Self {
-        Self { kind, value: value.into() }
+        Self {
+            kind,
+            value: value.into(),
+        }
     }
 }
 
 fn path_is_same_or_child(rule: &str, observed: &str) -> bool {
-    if rule == observed { return true; }
-    if rule.ends_with('\\') { return observed.starts_with(rule); }
-    observed.strip_prefix(rule).is_some_and(|suffix| suffix.starts_with('\\'))
+    if rule == observed {
+        return true;
+    }
+    if rule.ends_with('\\') {
+        return observed.starts_with(rule);
+    }
+    observed
+        .strip_prefix(rule)
+        .is_some_and(|suffix| suffix.starts_with('\\'))
 }
 
 fn is_valid_hostname(host: &str) -> bool {
-    if host.parse::<std::net::IpAddr>().is_ok() { return true; }
+    if host.parse::<std::net::IpAddr>().is_ok() {
+        return true;
+    }
     if host.is_empty() || host.len() > 253 || !host.is_ascii() {
         return false;
     }
@@ -136,9 +151,17 @@ fn is_valid_hostname(host: &str) -> bool {
     host.split('.').all(|label| {
         !label.is_empty()
             && label.len() <= 63
-            && label.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
-            && label.as_bytes().last().is_some_and(u8::is_ascii_alphanumeric)
-            && label.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+            && label
+                .as_bytes()
+                .first()
+                .is_some_and(u8::is_ascii_alphanumeric)
+            && label
+                .as_bytes()
+                .last()
+                .is_some_and(u8::is_ascii_alphanumeric)
+            && label
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
     })
 }
 
@@ -148,7 +171,10 @@ fn normalize(kind: RuleTargetKind, value: &str) -> String {
         RuleTargetKind::ProcessName | RuleTargetKind::BrowserHost => value.to_ascii_lowercase(),
         RuleTargetKind::ExecutablePath | RuleTargetKind::FolderPath => {
             let normalized = value.replace('/', "\\").to_ascii_lowercase();
-            if normalized.len() == 3 && normalized.as_bytes()[1] == b':' && normalized.ends_with('\\') {
+            if normalized.len() == 3
+                && normalized.as_bytes()[1] == b':'
+                && normalized.ends_with('\\')
+            {
                 normalized
             } else {
                 normalized.trim_end_matches('\\').to_owned()
@@ -168,8 +194,14 @@ mod tests {
     #[test]
     fn process_name_matching_is_case_insensitive_and_exact() {
         let rule = rule(RuleTargetKind::ProcessName, "Game.exe");
-        assert!(rule.matches(&ObservedTarget::new(RuleTargetKind::ProcessName, "game.EXE")));
-        assert!(!rule.matches(&ObservedTarget::new(RuleTargetKind::ProcessName, "game.exe.extra")));
+        assert!(rule.matches(&ObservedTarget::new(
+            RuleTargetKind::ProcessName,
+            "game.EXE"
+        )));
+        assert!(!rule.matches(&ObservedTarget::new(
+            RuleTargetKind::ProcessName,
+            "game.exe.extra"
+        )));
     }
 
     #[test]
@@ -184,10 +216,22 @@ mod tests {
     #[test]
     fn folder_paths_use_directory_boundaries() {
         let r = rule(RuleTargetKind::FolderPath, r"C:\Data\Private");
-        assert!(r.matches(&ObservedTarget::new(RuleTargetKind::FolderPath, r"c:/data/private")));
-        assert!(r.matches(&ObservedTarget::new(RuleTargetKind::FolderPath, r"C:\Data\Private\Nested")));
-        assert!(!r.matches(&ObservedTarget::new(RuleTargetKind::FolderPath, r"C:\Data\Private2")));
-        assert!(!r.matches(&ObservedTarget::new(RuleTargetKind::FolderPath, r"C:\Data\Other")));
+        assert!(r.matches(&ObservedTarget::new(
+            RuleTargetKind::FolderPath,
+            r"c:/data/private"
+        )));
+        assert!(r.matches(&ObservedTarget::new(
+            RuleTargetKind::FolderPath,
+            r"C:\Data\Private\Nested"
+        )));
+        assert!(!r.matches(&ObservedTarget::new(
+            RuleTargetKind::FolderPath,
+            r"C:\Data\Private2"
+        )));
+        assert!(!r.matches(&ObservedTarget::new(
+            RuleTargetKind::FolderPath,
+            r"C:\Data\Other"
+        )));
     }
 
     #[test]
@@ -202,30 +246,83 @@ mod tests {
     #[test]
     fn malformed_rules_are_rejected() {
         assert_eq!(
-            Rule::new(0, "x", RuleTargetKind::ProcessName, "x.exe", RuleAction::Block)
-                .unwrap_err(),
+            Rule::new(
+                0,
+                "x",
+                RuleTargetKind::ProcessName,
+                "x.exe",
+                RuleAction::Block
+            )
+            .unwrap_err(),
             RuleValidationError::InvalidId,
         );
-        assert!(Rule::new(1, "x", RuleTargetKind::BrowserHost, "https://example.com", RuleAction::Block).is_err());
+        assert!(
+            Rule::new(
+                1,
+                "x",
+                RuleTargetKind::BrowserHost,
+                "https://example.com",
+                RuleAction::Block
+            )
+            .is_err()
+        );
     }
 
     #[test]
     fn malformed_hostnames_are_rejected() {
-        for host in ["https://example.com", ".example.com", "example..com", "-bad.example", "bad-.example", "bad host"] {
-            assert!(Rule::new(1, "host", RuleTargetKind::BrowserHost, host, RuleAction::Block).is_err(), "{host}");
+        for host in [
+            "https://example.com",
+            ".example.com",
+            "example..com",
+            "-bad.example",
+            "bad-.example",
+            "bad host",
+        ] {
+            assert!(
+                Rule::new(
+                    1,
+                    "host",
+                    RuleTargetKind::BrowserHost,
+                    host,
+                    RuleAction::Block
+                )
+                .is_err(),
+                "{host}"
+            );
         }
     }
 
     #[test]
     fn browser_host_rules_accept_ip_addresses() {
-        assert!(Rule::new(2, "Local service", RuleTargetKind::BrowserHost, "127.0.0.1", RuleAction::Notify).is_ok());
-        assert!(Rule::new(3, "IPv6 service", RuleTargetKind::BrowserHost, "::1", RuleAction::Notify).is_ok());
+        assert!(
+            Rule::new(
+                2,
+                "Local service",
+                RuleTargetKind::BrowserHost,
+                "127.0.0.1",
+                RuleAction::Notify
+            )
+            .is_ok()
+        );
+        assert!(
+            Rule::new(
+                3,
+                "IPv6 service",
+                RuleTargetKind::BrowserHost,
+                "::1",
+                RuleAction::Notify
+            )
+            .is_ok()
+        );
     }
 
     #[test]
     fn disabled_rules_do_not_match() {
         let mut rule = rule(RuleTargetKind::ProcessName, "game.exe");
         rule.enabled = false;
-        assert!(!rule.matches(&ObservedTarget::new(RuleTargetKind::ProcessName, "game.exe")));
+        assert!(!rule.matches(&ObservedTarget::new(
+            RuleTargetKind::ProcessName,
+            "game.exe"
+        )));
     }
 }

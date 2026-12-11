@@ -26,8 +26,7 @@ pub enum PinError {
 }
 
 fn configured_argon2() -> Result<Argon2<'static>, PinError> {
-    let params =
-        Params::new(19 * 1024, 2, 1, Some(32)).map_err(|_| PinError::HashingFailed)?;
+    let params = Params::new(19 * 1024, 2, 1, Some(32)).map_err(|_| PinError::HashingFailed)?;
     Ok(Argon2::new(Algorithm::Argon2id, Version::V0x13, params))
 }
 
@@ -48,7 +47,9 @@ fn parse_bounded_verifier(encoded_verifier: &str) -> Result<PasswordHash<'_>, Pi
         let Some((key, value)) = item.split_once('=') else {
             return Err(PinError::InvalidVerifier);
         };
-        let parsed = value.parse::<u32>().map_err(|_| PinError::InvalidVerifier)?;
+        let parsed = value
+            .parse::<u32>()
+            .map_err(|_| PinError::InvalidVerifier)?;
         match key {
             "m" => memory = Some(parsed),
             "t" => iterations = Some(parsed),
@@ -130,8 +131,14 @@ mod tests {
     #[test]
     fn rejects_unbounded_parameters_before_hashing() {
         let verifier = "$argon2id$v=19$m=999999999,t=2,p=1$c2FsdHNhbHQ$YWJj";
-        assert_eq!(validate_pin_verifier(verifier), Err(PinError::InvalidVerifier));
-        assert_eq!(verify_pin(b"1234", verifier), Err(PinError::InvalidVerifier));
+        assert_eq!(
+            validate_pin_verifier(verifier),
+            Err(PinError::InvalidVerifier)
+        );
+        assert_eq!(
+            verify_pin(b"1234", verifier),
+            Err(PinError::InvalidVerifier)
+        );
     }
 
     #[test]

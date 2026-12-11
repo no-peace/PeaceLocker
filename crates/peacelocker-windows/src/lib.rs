@@ -1,15 +1,15 @@
 //! Narrow wrappers around Windows-specific APIs.
 
 #[cfg(windows)]
-mod process;
-#[cfg(windows)]
 mod browser;
-#[cfg(windows)]
-mod explorer;
 #[cfg(windows)]
 mod dpapi;
 #[cfg(windows)]
+mod explorer;
+#[cfg(windows)]
 mod legacy_import;
+#[cfg(windows)]
+mod process;
 #[cfg(windows)]
 mod security_session;
 
@@ -17,7 +17,10 @@ mod security_session;
 pub use browser::{BrowserMonitorMessage, BrowserMonitorService, BrowserMonitorStartError};
 
 #[cfg(windows)]
-pub use explorer::{ExplorerEnumerationError, ExplorerMonitorMessage, ExplorerMonitorService, ExplorerMonitorStartError};
+pub use explorer::{
+    ExplorerEnumerationError, ExplorerMonitorMessage, ExplorerMonitorService,
+    ExplorerMonitorStartError,
+};
 
 #[cfg(windows)]
 pub use process::{ProcessEnumeration, ProcessEnumerationError, enumerate_processes};
@@ -27,8 +30,8 @@ pub use legacy_import::{LegacyVaultError, import_legacy_vault};
 
 #[cfg(windows)]
 pub use dpapi::{
-    DpapiError, DpapiKeyProtector, DpapiProtectedEnvelope, ProtectedStorageError, open_configuration,
-    protect_data_key, seal_configuration, unprotect_data_key,
+    DpapiError, DpapiKeyProtector, DpapiProtectedEnvelope, ProtectedStorageError,
+    open_configuration, protect_data_key, seal_configuration, unprotect_data_key,
 };
 
 #[cfg(windows)]

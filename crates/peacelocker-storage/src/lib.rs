@@ -98,15 +98,25 @@ impl ConfigDocument {
             || self.updated_at_unix < self.created_at_unix
             || validate_pin_verifier(&self.pin_verifier).is_err()
             || self.recovery_verifiers.len() > MAX_RECOVERY_VERIFIERS
-            || self.recovery_verifiers.iter().any(|value| validate_pin_verifier(value).is_err())
+            || self
+                .recovery_verifiers
+                .iter()
+                .any(|value| validate_pin_verifier(value).is_err())
             || !self.lockout.validate()
-            || self.webhook_url.as_ref().is_some_and(|url| {
-                url.len() > 2_048 || !url.starts_with("https://")
-            })
+            || self
+                .webhook_url
+                .as_ref()
+                .is_some_and(|url| url.len() > 2_048 || !url.starts_with("https://"))
             || self.blocked_items.len() > MAX_BLOCKED_ITEMS
             || self.rules.len() > MAX_RULES
             || self.rules.iter().any(|rule| rule.validate().is_err())
-            || self.rules.iter().map(|rule| rule.id).collect::<std::collections::BTreeSet<_>>().len() != self.rules.len()
+            || self
+                .rules
+                .iter()
+                .map(|rule| rule.id)
+                .collect::<std::collections::BTreeSet<_>>()
+                .len()
+                != self.rules.len()
             || self.blocked_items.iter().any(|item| {
                 item.target_type.is_empty()
                     || item.target_type.len() > 32
@@ -162,7 +172,10 @@ pub struct EncryptedStore<P> {
 
 impl<P: KeyProtector> EncryptedStore<P> {
     pub fn new(path: impl Into<PathBuf>, protector: P) -> Self {
-        Self { path: path.into(), protector }
+        Self {
+            path: path.into(),
+            protector,
+        }
     }
 
     pub fn path(&self) -> &Path {
@@ -203,7 +216,8 @@ impl<P: KeyProtector> EncryptedStore<P> {
         fs::create_dir_all(parent)?;
 
         if self.path.exists() {
-            self.load().map_err(|_| StoreError::ExistingConfigurationInvalid)?;
+            self.load()
+                .map_err(|_| StoreError::ExistingConfigurationInvalid)?;
             let old_bytes = read_bounded(&self.path)?;
             atomic_write(&backup_path(&self.path), &old_bytes)?;
         }
@@ -331,10 +345,8 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use peacelocker_security::{
-        DataKey, PinAuthOutcome, authenticate_pin, hash_pin,
-    };
     use peacelocker_core::{Rule, RuleAction, RuleTargetKind};
+    use peacelocker_security::{DataKey, PinAuthOutcome, authenticate_pin, hash_pin};
 
     struct TestProtector;
 
@@ -350,7 +362,11 @@ mod tests {
     }
 
     fn document() -> ConfigDocument {
-        ConfigDocument::new(hash_pin(b"correct horse").unwrap(), Vec::new(), 1_800_000_000)
+        ConfigDocument::new(
+            hash_pin(b"correct horse").unwrap(),
+            Vec::new(),
+            1_800_000_000,
+        )
     }
 
     #[test]
@@ -389,8 +405,14 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let store = EncryptedStore::new(directory.path().join("config.json"), TestProtector);
         let mut config = document();
-        let mut rule = Rule::new(7, "Distracting site", RuleTargetKind::BrowserHost,
-            "example.com", RuleAction::Notify).unwrap();
+        let mut rule = Rule::new(
+            7,
+            "Distracting site",
+            RuleTargetKind::BrowserHost,
+            "example.com",
+            RuleAction::Notify,
+        )
+        .unwrap();
         rule.enabled = false;
         config.rules.push(rule.clone());
         store.save(&config).unwrap();
@@ -409,16 +431,32 @@ mod tests {
     #[test]
     fn duplicate_or_invalid_persisted_rules_are_rejected() {
         let mut config = document();
-        let rule = Rule::new(1, "Game", RuleTargetKind::ProcessName,
-            "game.exe", RuleAction::Block).unwrap();
+        let rule = Rule::new(
+            1,
+            "Game",
+            RuleTargetKind::ProcessName,
+            "game.exe",
+            RuleAction::Block,
+        )
+        .unwrap();
         config.rules = vec![rule.clone(), rule];
-        assert!(matches!(config.validate(), Err(StoreError::InvalidConfiguration)));
+        assert!(matches!(
+            config.validate(),
+            Err(StoreError::InvalidConfiguration)
+        ));
         config.rules.clear();
         config.rules.push(Rule {
-            id: 2, label: String::new(), target_kind: RuleTargetKind::ProcessName,
-            target: "game.exe".into(), action: RuleAction::Block, enabled: true,
+            id: 2,
+            label: String::new(),
+            target_kind: RuleTargetKind::ProcessName,
+            target: "game.exe".into(),
+            action: RuleAction::Block,
+            enabled: true,
         });
-        assert!(matches!(config.validate(), Err(StoreError::InvalidConfiguration)));
+        assert!(matches!(
+            config.validate(),
+            Err(StoreError::InvalidConfiguration)
+        ));
     }
 
     #[test]
@@ -443,11 +481,26 @@ mod tests {
         let mut config = document();
         let verifier = config.pin_verifier.clone();
         let first = authenticate_pin(b"wrong", &verifier, &mut config.lockout, 2_000).unwrap();
-        assert_eq!(first, PinAuthOutcome::Rejected { attempts_remaining: 2 });
+        assert_eq!(
+            first,
+            PinAuthOutcome::Rejected {
+                attempts_remaining: 2
+            }
+        );
         let second = authenticate_pin(b"wrong", &verifier, &mut config.lockout, 2_001).unwrap();
-        assert_eq!(second, PinAuthOutcome::Rejected { attempts_remaining: 1 });
+        assert_eq!(
+            second,
+            PinAuthOutcome::Rejected {
+                attempts_remaining: 1
+            }
+        );
         let third = authenticate_pin(b"wrong", &verifier, &mut config.lockout, 2_002).unwrap();
-        assert_eq!(third, PinAuthOutcome::LockedOut { until_unix: 2_002 + 21_600 });
+        assert_eq!(
+            third,
+            PinAuthOutcome::LockedOut {
+                until_unix: 2_002 + 21_600
+            }
+        );
         store.save(&config).unwrap();
         let restored = store.load().unwrap();
         assert_eq!(restored.lockout, config.lockout);
@@ -460,7 +513,10 @@ mod tests {
         let store = EncryptedStore::new(directory.path().join("config.json"), TestProtector);
         let mut invalid = document();
         invalid.schema_version = 99;
-        assert!(matches!(store.save(&invalid), Err(StoreError::InvalidConfiguration)));
+        assert!(matches!(
+            store.save(&invalid),
+            Err(StoreError::InvalidConfiguration)
+        ));
         assert!(!store.exists());
     }
 

@@ -9,7 +9,7 @@ use peacelocker_storage::{LegacyImportReport, parse_legacy_text};
 use std::{
     ffi::c_void,
     fs::File,
-    io::{Read, Error as IoError},
+    io::{Error as IoError, Read},
     path::Path,
     ptr, slice,
 };
@@ -138,7 +138,8 @@ fn unprotect_legacy_dpapi(protected: &[u8]) -> Result<Vec<u8>, LegacyVaultError>
         }
     }
 
-    if output.pbData.is_null() || output.cbData == 0
+    if output.pbData.is_null()
+        || output.cbData == 0
         || output.cbData as usize > MAX_LEGACY_BLOB_BYTES as usize
     {
         if !output.pbData.is_null() {
