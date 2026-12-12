@@ -4,13 +4,8 @@
 //! the data-encryption key. No default PIN or plaintext fallback exists.
 
 use peacelocker_security::{
-<<<<<<< HEAD
-    AuthError, LockoutState, PinAuthOutcome, PinError, RecoveryCodeError,
-    authenticate_pin, generate_recovery_codes, hash_pin, verify_pin, RecoveryCodeSet,
-=======
-    AuthError, LockoutState, PinAuthOutcome, PinError, RecoveryCodeError, authenticate_pin,
-    generate_recovery_codes, hash_pin,
->>>>>>> 3245969 (idk)
+    authenticate_pin, generate_recovery_codes, hash_pin, verify_pin, AuthError, LockoutState,
+    PinAuthOutcome, PinError, RecoveryCodeError, RecoveryCodeSet,
 };
 use peacelocker_storage::{ConfigDocument, EncryptedStore, StoreError};
 use thiserror::Error;
@@ -104,7 +99,6 @@ impl SecuritySession {
             return Err(SecuritySessionError::NotConfigured);
         }
         let mut config = store.load()?;
-<<<<<<< HEAD
         let outcome = authenticate_pin(
             pin,
             &config.pin_verifier,
@@ -115,10 +109,6 @@ impl SecuritySession {
             .revision
             .checked_add(1)
             .ok_or(StoreError::InvalidConfiguration)?;
-=======
-        let outcome = authenticate_pin(pin, &config.pin_verifier, &mut config.lockout, now_unix)?;
-        config.revision = config.revision.saturating_add(1);
->>>>>>> 3245969 (idk)
         config.updated_at_unix = config.updated_at_unix.max(now_unix);
         store.save(&config)?;
         match outcome {
