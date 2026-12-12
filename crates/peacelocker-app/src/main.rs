@@ -382,7 +382,7 @@ impl PeaceLockerApp {
         match SecuritySession::setup(path, pin.as_bytes(), now) {
             Ok((session, setup)) => {
                 self.recovery_codes = setup.recovery_codes;
-                self.activate_security_session(session);
+                self.activate_security_session(*session);
                 self.security_message =
                     "SETUP COMPLETE // save the one-time recovery codes below".into();
             }
@@ -1317,23 +1317,30 @@ impl eframe::App for PeaceLockerApp {
         }
 
         // Use egui's spatial focus graph for directional keyboard navigation.
-        // Text fields retain arrow keys for caret movement while being edited.
+        // Arrow keys cycle the main navigation when no text field is being edited.
+        // egui 0.31 does not expose a public spatial-focus movement API.
         if !context.wants_keyboard_input() {
-            let direction = context.input(|input| {
-                if input.key_pressed(egui::Key::ArrowUp) {
-                    Some(egui::FocusDirection::Up)
-                } else if input.key_pressed(egui::Key::ArrowRight) {
-                    Some(egui::FocusDirection::Right)
-                } else if input.key_pressed(egui::Key::ArrowDown) {
-                    Some(egui::FocusDirection::Down)
-                } else if input.key_pressed(egui::Key::ArrowLeft) {
-                    Some(egui::FocusDirection::Left)
+            let delta = context.input(|input| {
+                if input.key_pressed(egui::Key::ArrowDown)
+                    || input.key_pressed(egui::Key::ArrowRight)
+                {
+                    Some(1_isize)
+                } else if input.key_pressed(egui::Key::ArrowUp)
+                    || input.key_pressed(egui::Key::ArrowLeft)
+                {
+                    Some(-1_isize)
                 } else {
                     None
                 }
             });
-            if let Some(direction) = direction {
-                context.memory_mut(|memory| memory.move_focus(direction));
+            if let Some(delta) = delta {
+                let current = AppSection::ALL
+                    .iter()
+                    .position(|(section, _)| *section == self.active_section)
+                    .unwrap_or(0);
+                let next = (current as isize + delta)
+                    .rem_euclid(AppSection::ALL.len() as isize) as usize;
+                self.active_section = AppSection::ALL[next].0;
             }
         }
 
