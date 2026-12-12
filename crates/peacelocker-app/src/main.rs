@@ -26,7 +26,11 @@ fn default_config_path() -> Option<PathBuf> {
         .map(|root| {
             let vault = root.join("PeaceVault").join("config.enc");
             let legacy = root.join("PeaceLocker").join("config.enc");
-            if vault.exists() || !legacy.exists() { vault } else { legacy }
+            if vault.exists() || !legacy.exists() {
+                vault
+            } else {
+                legacy
+            }
         })
 }
 
@@ -1372,8 +1376,8 @@ impl eframe::App for PeaceVaultApp {
                     .iter()
                     .position(|(section, _)| *section == self.active_section)
                     .unwrap_or(0);
-                let next = (current as isize + delta)
-                    .rem_euclid(AppSection::ALL.len() as isize) as usize;
+                let next =
+                    (current as isize + delta).rem_euclid(AppSection::ALL.len() as isize) as usize;
                 self.active_section = AppSection::ALL[next].0;
             }
         }
