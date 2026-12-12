@@ -838,8 +838,8 @@ impl PeaceVaultApp {
                         ui.label(egui::RichText::new(format!("{:?}", rule.target_kind)).strong());
                         ui.label(rule.label.clone());
                     });
-                    ui.add(egui::Label::new(egui::RichText::new(format!("   {}", rule.target))
-                        .color(egui::Color32::from_rgb(197, 155, 125))).wrap());
+                    ui.label(egui::RichText::new(format!("   {}", rule.target))
+                        .color(egui::Color32::from_rgb(197, 155, 125)));
                     ui.separator();
                 }
                 if rules.len() > 14 {
