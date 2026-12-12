@@ -1,9 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use eframe::egui;
-use peacelocker_core::{Command, CoreEngine, EventQueue, Rule, RuleAction, RuleTargetKind};
+use peacevault_core::{Command, CoreEngine, EventQueue, Rule, RuleAction, RuleTargetKind};
 #[cfg(windows)]
-use peacelocker_core::{MonitorEvent, MonitorEventKind, MonitorSource, ObservedTarget};
+use peacevault_core::{MonitorEvent, MonitorEventKind, MonitorSource, ObservedTarget};
 #[cfg(windows)]
 use std::path::PathBuf;
 #[cfg(windows)]
@@ -12,9 +12,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use zeroize::Zeroize;
 
 #[cfg(windows)]
-use peacelocker_monitor::{PollingConfig, ProcessMonitorMessage, ProcessMonitorService};
+use peacevault_monitor::{PollingConfig, ProcessMonitorMessage, ProcessMonitorService};
 #[cfg(windows)]
-use peacelocker_windows::{SecuritySession, UnlockResult};
+use peacevault_windows::{SecuritySession, UnlockResult};
 #[cfg(windows)]
 use std::{sync::mpsc::Receiver, time::Duration};
 
@@ -23,7 +23,12 @@ fn default_config_path() -> Option<PathBuf> {
     std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .filter(|root| root.is_absolute())
-        .map(|root| root.join("PeaceLocker").join("config.enc"))
+        .map(|root| {
+            let vault = root.join("PeaceVault").join("config.enc");
+            let legacy = root.join("PeaceVault").join("config.enc");
+            let legacy = root.join("PeaceLocker").join("config.enc");
+            if vault.exists() || !legacy.exists() { vault } else { legacy }
+        })
 }
 
 fn main() -> eframe::Result<()> {
@@ -45,7 +50,7 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "PeaceVault",
         options,
-        Box::new(|_cc| Ok(Box::new(PeaceLockerApp::default()))),
+        Box::new(|_cc| Ok(Box::new(PeaceVaultApp::default()))),
     )
 }
 
@@ -74,7 +79,7 @@ impl AppSection {
     ];
 }
 
-struct PeaceLockerApp {
+struct PeaceVaultApp {
     active_section: AppSection,
     #[cfg(windows)]
     security_message: String,
@@ -106,21 +111,21 @@ struct PeaceLockerApp {
     #[cfg(windows)]
     inaccessible_count: u32,
     #[cfg(windows)]
-    explorer_monitor: Option<peacelocker_windows::ExplorerMonitorService>,
+    explorer_monitor: Option<peacevault_windows::ExplorerMonitorService>,
     #[cfg(windows)]
-    explorer_receiver: Option<Receiver<peacelocker_windows::ExplorerMonitorMessage>>,
+    explorer_receiver: Option<Receiver<peacevault_windows::ExplorerMonitorMessage>>,
     #[cfg(windows)]
-    explorer_tracker: peacelocker_monitor::ExplorerTracker,
+    explorer_tracker: peacevault_monitor::ExplorerTracker,
     #[cfg(windows)]
     explorer_status: String,
     #[cfg(windows)]
     explorer_window_count: usize,
     #[cfg(windows)]
-    browser_monitor: Option<peacelocker_windows::BrowserMonitorService>,
+    browser_monitor: Option<peacevault_windows::BrowserMonitorService>,
     #[cfg(windows)]
-    browser_receiver: Option<Receiver<peacelocker_windows::BrowserMonitorMessage>>,
+    browser_receiver: Option<Receiver<peacevault_windows::BrowserMonitorMessage>>,
     #[cfg(windows)]
-    browser_tracker: peacelocker_monitor::BrowserTracker,
+    browser_tracker: peacevault_monitor::BrowserTracker,
     #[cfg(windows)]
     browser_status: String,
     #[cfg(windows)]
@@ -128,11 +133,11 @@ struct PeaceLockerApp {
     rule_label: String,
     rule_target: String,
     rule_kind: RuleTargetKind,
-    rule_action: peacelocker_core::RuleAction,
+    rule_action: peacevault_core::RuleAction,
     editing_rule_id: Option<u64>,
     rule_error: Option<String>,
 }
-impl Default for PeaceLockerApp {
+impl Default for PeaceVaultApp {
     fn default() -> Self {
         #[cfg(windows)]
         let security_path = default_config_path();
@@ -177,7 +182,7 @@ impl Default for PeaceLockerApp {
             #[cfg(windows)]
             explorer_receiver: None,
             #[cfg(windows)]
-            explorer_tracker: peacelocker_monitor::ExplorerTracker::default(),
+            explorer_tracker: peacevault_monitor::ExplorerTracker::default(),
             #[cfg(windows)]
             explorer_status: "Not started".into(),
             #[cfg(windows)]
@@ -187,7 +192,7 @@ impl Default for PeaceLockerApp {
             #[cfg(windows)]
             browser_receiver: None,
             #[cfg(windows)]
-            browser_tracker: peacelocker_monitor::BrowserTracker::default(),
+            browser_tracker: peacevault_monitor::BrowserTracker::default(),
             #[cfg(windows)]
             browser_status: "Not started".into(),
             #[cfg(windows)]
@@ -195,7 +200,7 @@ impl Default for PeaceLockerApp {
             rule_label: String::new(),
             rule_target: String::new(),
             rule_kind: RuleTargetKind::ProcessName,
-            rule_action: peacelocker_core::RuleAction::Block,
+            rule_action: peacevault_core::RuleAction::Block,
             editing_rule_id: None,
             rule_error: None,
         };
@@ -210,7 +215,7 @@ impl Default for PeaceLockerApp {
     }
 }
 
-impl PeaceLockerApp {
+impl PeaceVaultApp {
     fn save_rule(&mut self) {
         let id = match self.editing_rule_id {
             Some(id) => id,
@@ -333,7 +338,7 @@ impl PeaceLockerApp {
         }
     }
 
-    fn begin_edit_rule(&mut self, rule: &peacelocker_core::Rule) {
+    fn begin_edit_rule(&mut self, rule: &peacevault_core::Rule) {
         self.editing_rule_id = Some(rule.id);
         self.rule_label = rule.label.clone();
         self.rule_target = rule.target.clone();
@@ -382,7 +387,7 @@ impl PeaceLockerApp {
         match SecuritySession::setup(path, pin.as_bytes(), now) {
             Ok((session, setup)) => {
                 self.recovery_codes = setup.recovery_codes;
-                self.activate_security_session(session);
+                self.activate_security_session(*session);
                 self.security_message =
                     "SETUP COMPLETE // save the one-time recovery codes below".into();
             }
@@ -509,10 +514,10 @@ impl PeaceLockerApp {
     }
 
     #[cfg(windows)]
-    fn handle_process_change(&mut self, change: peacelocker_monitor::ProcessChange) {
+    fn handle_process_change(&mut self, change: peacevault_monitor::ProcessChange) {
         let kind = match change.kind {
-            peacelocker_monitor::ProcessChangeKind::Started => MonitorEventKind::ProcessStarted,
-            peacelocker_monitor::ProcessChangeKind::Exited => MonitorEventKind::ProcessExited,
+            peacevault_monitor::ProcessChangeKind::Started => MonitorEventKind::ProcessStarted,
+            peacevault_monitor::ProcessChangeKind::Exited => MonitorEventKind::ProcessExited,
         };
         let timestamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -564,8 +569,8 @@ impl PeaceLockerApp {
                 max_backoff: Duration::from_secs(60),
             },
             || {
-                peacelocker_windows::enumerate_processes().map(|snapshot| {
-                    peacelocker_monitor::ProcessPollResult {
+                peacevault_windows::enumerate_processes().map(|snapshot| {
+                    peacevault_monitor::ProcessPollResult {
                         processes: snapshot.processes,
                         inaccessible_count: snapshot.inaccessible_count,
                     }
@@ -597,7 +602,7 @@ impl PeaceLockerApp {
         if self.explorer_monitor.is_some() {
             return;
         }
-        match peacelocker_windows::ExplorerMonitorService::start(Duration::from_secs(2)) {
+        match peacevault_windows::ExplorerMonitorService::start(Duration::from_secs(2)) {
             Ok((service, receiver)) => {
                 self.explorer_monitor = Some(service);
                 self.explorer_receiver = Some(receiver);
@@ -621,7 +626,7 @@ impl PeaceLockerApp {
     }
 
     #[cfg(windows)]
-    fn handle_explorer_change(&mut self, change: peacelocker_monitor::ExplorerChange) {
+    fn handle_explorer_change(&mut self, change: peacevault_monitor::ExplorerChange) {
         let timestamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
@@ -658,7 +663,7 @@ impl PeaceLockerApp {
             .unwrap_or_default();
         for message in messages {
             match message {
-                peacelocker_windows::ExplorerMonitorMessage::Snapshot(observations) => {
+                peacevault_windows::ExplorerMonitorMessage::Snapshot(observations) => {
                     self.explorer_window_count = observations.len();
                     self.explorer_status = "Healthy".into();
                     let changes = self.explorer_tracker.update(observations);
@@ -666,11 +671,11 @@ impl PeaceLockerApp {
                         self.handle_explorer_change(change);
                     }
                 }
-                peacelocker_windows::ExplorerMonitorMessage::Degraded(error) => {
+                peacevault_windows::ExplorerMonitorMessage::Degraded(error) => {
                     self.explorer_status = "Degraded".into();
                     self.monitor_error = Some(error);
                 }
-                peacelocker_windows::ExplorerMonitorMessage::Stopped => {
+                peacevault_windows::ExplorerMonitorMessage::Stopped => {
                     self.explorer_status = "Stopped".into();
                 }
             }
@@ -682,7 +687,7 @@ impl PeaceLockerApp {
         if self.browser_monitor.is_some() {
             return;
         }
-        match peacelocker_windows::BrowserMonitorService::start(Duration::from_secs(2)) {
+        match peacevault_windows::BrowserMonitorService::start(Duration::from_secs(2)) {
             Ok((service, receiver)) => {
                 self.browser_monitor = Some(service);
                 self.browser_receiver = Some(receiver);
@@ -705,7 +710,7 @@ impl PeaceLockerApp {
     }
 
     #[cfg(windows)]
-    fn handle_browser_change(&mut self, change: peacelocker_monitor::BrowserChange) {
+    fn handle_browser_change(&mut self, change: peacevault_monitor::BrowserChange) {
         let timestamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
@@ -743,7 +748,7 @@ impl PeaceLockerApp {
             .unwrap_or_default();
         for message in messages {
             match message {
-                peacelocker_windows::BrowserMonitorMessage::Snapshot(observation) => {
+                peacevault_windows::BrowserMonitorMessage::Snapshot(observation) => {
                     self.browser_status = "Healthy".into();
                     self.browser_last_host =
                         format!("{} · {}", observation.browser, observation.hostname);
@@ -752,14 +757,14 @@ impl PeaceLockerApp {
                         self.handle_browser_change(change);
                     }
                 }
-                peacelocker_windows::BrowserMonitorMessage::NoSupportedBrowser => {
+                peacevault_windows::BrowserMonitorMessage::NoSupportedBrowser => {
                     self.browser_status = "Waiting for supported browser".into();
                 }
-                peacelocker_windows::BrowserMonitorMessage::Degraded(error) => {
+                peacevault_windows::BrowserMonitorMessage::Degraded(error) => {
                     self.browser_status = "Degraded".into();
                     self.monitor_error = Some(error);
                 }
-                peacelocker_windows::BrowserMonitorMessage::Stopped => {
+                peacevault_windows::BrowserMonitorMessage::Stopped => {
                     self.browser_status = "Stopped".into()
                 }
             }
@@ -802,7 +807,7 @@ impl PeaceLockerApp {
     }
 }
 
-impl PeaceLockerApp {
+impl PeaceVaultApp {
     fn show_overview(&mut self, ui: &mut egui::Ui) {
         let rules = self.core.snapshot().rules;
         ui.columns(2, |columns| {
@@ -914,7 +919,7 @@ impl PeaceLockerApp {
                 ui.monospace(" Your encrypted configuration is open in this process.");
                 if self.recovery_codes.is_empty()
                     && ui
-                        .button(egui::RichText::new("[ LOCK PEACELOCKER ]").monospace())
+                        .button(egui::RichText::new("[ LOCK PEACEVAULT ]").monospace())
                         .clicked()
                 {
                     self.lock_security();
@@ -1307,7 +1312,7 @@ impl PeaceLockerApp {
 }
 
 #[cfg(windows)]
-impl Drop for PeaceLockerApp {
+impl Drop for PeaceVaultApp {
     fn drop(&mut self) {
         self.pin_input.zeroize();
         self.pin_confirmation.zeroize();
@@ -1317,7 +1322,7 @@ impl Drop for PeaceLockerApp {
     }
 }
 
-impl eframe::App for PeaceLockerApp {
+impl eframe::App for PeaceVaultApp {
     fn update(&mut self, context: &egui::Context, _frame: &mut eframe::Frame) {
         let mut visuals = egui::Visuals::dark();
         visuals.panel_fill = egui::Color32::from_rgb(19, 8, 8);
