@@ -182,7 +182,7 @@ void InitTray(HWND hwnd, HINSTANCE) {
     g_nid.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE | NIF_SHOWTIP;
     g_nid.uCallbackMessage = WM_APP_TRAY;
     g_nid.hIcon = g_icon ? g_icon : LoadIcon(nullptr, IDI_APPLICATION);
-    wcscpy_s(g_nid.szTip, L"Peace's Vault - Active");
+    wcscpy_s(g_nid.szTip, L"Peace’s Vault - Running");
 
     Shell_NotifyIconW(NIM_DELETE, &g_nid);
     if (!Shell_NotifyIconW(NIM_ADD, &g_nid)) {
