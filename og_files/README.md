@@ -1,24 +1,5 @@
-# Peace's Vault
+# Archived files
 
-## Build (MSVC, no `build.bat`)
+This directory contains the previous executable and miscellaneous legacy reference files retained from the original repository snapshot.
 
-Use the Visual Studio solution directly:
-
-1. Open `WindowsLocker.sln` in Visual Studio 2022.
-2. Select `Release | x64`.
-3. Build the `WindowsLocker` project.
-
-Or build from terminal with PowerShell:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1 -Configuration Release
-```
-
-Output binary:
-
-- `build\Release\WindowsLocker.exe`
-
-Notes:
-
-- Standalone mode is enabled: only `WindowsLocker.exe` is required.
-- Config storage is persisted as encrypted binary (`%APPDATA%\PeaceVault\vault_data.bin`).
+The active C++ application source has been moved to the repository's src/ directory. Build the current source from the repository root with build.bat.

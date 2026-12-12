@@ -1,10 +1,27 @@
-/target/
-/dist/
+# Visual Studio / MSVC
+.vs/
+Debug/
+Release/
+x64/
+Win32/
+*.obj
 *.pdb
-*.dSYM/
+*.ilk
+*.idb
+*.pch
+*.suo
+*.user
+*.VC.db
+*.VC.VC.opendb
+
+# Build output
+PeaceVault.exe
+WindowsLocker_V7.exe
+
+# Logs and local configuration
+*.log
 .env
 .env.*
 !.env.example
-*.log
 .DS_Store
 Thumbs.db
