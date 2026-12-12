@@ -375,7 +375,7 @@ impl PeaceVaultApp {
         };
         let pin = zeroize::Zeroizing::new(std::mem::take(&mut self.pin_input));
         let confirmation = zeroize::Zeroizing::new(std::mem::take(&mut self.pin_confirmation));
-        if pin.as_bytes().len() < 6 || pin.as_bytes().len() > 128 {
+        if pin.len() < 6 || pin.len() > 128 {
             self.security_message = "Use a passphrase/PIN between 6 and 128 bytes.".into();
             return;
         }
