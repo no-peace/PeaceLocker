@@ -115,7 +115,7 @@ The installed Rust version must be at least 1.85. The recommended choice is the 
 If PowerShell says `cargo` or `rustc` is not recognized, confirm that this directory is on your user PATH:
 
 ```text
-%USERPROFILE%\\.cargo\\bin
+%USERPROFILE%\.cargo\bin
 ```
 
 Then restart PowerShell.
@@ -159,7 +159,7 @@ The branch command should print `main`, and the second command should show the w
 If you already cloned the repository, update it instead:
 
 ```powershell
-Set-Location path\\to\\PeaceLocker
+Set-Location path\to\PeaceLocker
 git switch main
 git pull --ff-only origin main
 ```
@@ -194,8 +194,8 @@ Expected executable paths after a successful build:
 
 | Build | Executable |
 |---|---|
-| Debug | `target\\debug\\peacelocker-app.exe` |
-| Release | `target\\release\\peacelocker-app.exe` |
+| Debug | `target\debug\peacelocker-app.exe` |
+| Release | `target\release\peacelocker-app.exe` |
 
 ### 3. Launch the application
 
@@ -208,13 +208,13 @@ cargo run -p peacelocker-app
 Or launch the debug executable directly:
 
 ```powershell
-.\\target\\debug\\peacelocker-app.exe
+.\target\debug\peacelocker-app.exe
 ```
 
 After a successful release build, launch:
 
 ```powershell
-.\\target\\release\\peacelocker-app.exe
+.\target\release\peacelocker-app.exe
 ```
 
 To enable informational diagnostic logging for the current PowerShell session:
@@ -235,8 +235,7 @@ There is currently no installer. Building the project creates a development exec
 ## First launch and setup
 
 1. Launch PeaceVault with `cargo run -p peacelocker-app`.
-2. Select **[02] PROTECTION** in the left navigation.
-3. On first launch, the panel displays **FIRST-RUN SETUP**.
+2. On first launch, the startup gate displays **FIRST-TIME SETUP** automatically.
 4. Enter a passphrase between **6 and 128 UTF-8 bytes** in the first field. Enter it again in the confirmation field. A longer, unique passphrase is preferable to a short numeric PIN.
 5. Select **[ CREATE SECURE STORE ]**.
 6. PeaceVault creates the encrypted configuration under your Windows user profile and displays eight recovery codes.
@@ -246,11 +245,7 @@ There is currently no installer. Building the project creates a development exec
 
 **Important:** The app currently has no recovery-code entry screen. The recovery codes are generated and stored as verifiers, and the backend recovery operation exists, but the user-facing recovery workflow is not connected. Keep your passphrase safe; do not treat the recovery codes as a currently usable substitute.
 
-On later launches:
-
-1. Open **[02] PROTECTION**.
-2. Enter the passphrase.
-3. Select **[ UNLOCK ]**.
+On later launches, the startup gate displays **WELCOME BACK**. Enter the passphrase and select **[ UNLOCK PEACEVAULT ]**.
 4. After three consecutive incorrect attempts, the persisted lockout policy blocks further attempts for six hours.
 
 The lockout is persisted in the encrypted configuration. Changing the system clock backwards is treated as a fail-closed condition by the authentication logic; it is not a supported way to bypass the lockout.
@@ -259,7 +254,7 @@ The lockout is persisted in the encrypted configuration. Changing the system clo
 
 ### Navigation
 
-The left-side navigation contains:
+The Overview screen follows the original two-column dashboard layout: protected items on the left and quick actions on the right. Other sections are available from the section navigation shown when a section is open:
 
 | Section | Purpose |
 |---|---|
@@ -281,8 +276,8 @@ On Windows:
 3. Enter a descriptive name in **NAME**.
 4. Choose a target type:
    - **Process name** — for example, `game.exe`.
-   - **Executable path** — for example, `C:\\Games\\Example\\game.exe`.
-   - **Folder path** — for example, `C:\\Private`. A folder rule matches that path and descendant paths at the policy-matching layer.
+   - **Executable path** — for example, `C:\Games\Example\game.exe`.
+   - **Folder path** — for example, `C:\Private`. A folder rule matches that path and descendant paths at the policy-matching layer.
    - **Browser hostname** — for example, `example.com`, without a URL scheme or path.
 5. Enter the target value.
 6. Choose **Block (not enforced)** or **Notify**.
@@ -308,7 +303,7 @@ The Activity panel displays the latest event and aggregate counters while the ap
 
 ### Lock the application
 
-Open **Protection** and select **[ LOCK PEACELOCKER ]**. The app drops the authenticated session, clears in-memory rules and clears the PIN/recovery-code input buffers.
+Open **Protection** and select **[ LOCK PEACEVAULT ]**. The app drops the authenticated session, clears in-memory rules and clears the PIN/recovery-code input buffers.
 
 Locking the UI does not stop any monitor worker already started. Stop observers separately from the Monitoring panel before closing or locking if you do not want them to continue running.
 
@@ -317,10 +312,10 @@ Locking the UI does not stop any monitor worker already started. Stop observers 
 On Windows, the current encrypted configuration file is:
 
 ```text
-%LOCALAPPDATA%\\PeaceVault\\config.enc
+%LOCALAPPDATA%\PeaceVault\config.enc
 ```
 
-For compatibility, the app opens an existing legacy store at `%LOCALAPPDATA%\\PeaceLocker\\config.enc` when the new PeaceVault store does not exist. It does not silently overwrite that legacy file. A previous-generation backup may be stored beside the selected configuration as `config.enc.bak`.
+For compatibility, the app opens an existing legacy store at `%LOCALAPPDATA%\PeaceLocker\config.enc` when the new PeaceVault store does not exist. It does not silently overwrite that legacy file. A previous-generation backup may be stored beside the selected configuration as `config.enc.bak`.
 
 The backup is an encrypted copy of the previous authenticated configuration. Backup restore exists in the storage layer but is not currently exposed as a desktop UI workflow.
 
@@ -370,7 +365,7 @@ A successful `cargo check` is not a substitute for running tests, Clippy, format
 ### `cargo` or `rustc` is not recognized
 
 1. Re-run the rustup installer from https://rustup.rs/.
-2. Confirm `%USERPROFILE%\\.cargo\\bin` is on PATH.
+2. Confirm `%USERPROFILE%\.cargo\bin` is on PATH.
 3. Close and reopen PowerShell.
 4. Run:
 
