@@ -1311,22 +1311,24 @@ impl eframe::App for PeaceLockerApp {
             return;
         }
 
-        // Arrow-only section navigation when a text field is not being edited.
+        // Use egui's spatial focus graph for directional keyboard navigation.
+        // Text fields retain arrow keys for caret movement while being edited.
         if !context.wants_keyboard_input() {
             let direction = context.input(|input| {
-                if input.key_pressed(egui::Key::ArrowUp) || input.key_pressed(egui::Key::ArrowLeft) {
-                    -1
-                } else if input.key_pressed(egui::Key::ArrowDown) || input.key_pressed(egui::Key::ArrowRight) {
-                    1
+                if input.key_pressed(egui::Key::ArrowUp) {
+                    Some(egui::FocusDirection::Up)
+                } else if input.key_pressed(egui::Key::ArrowRight) {
+                    Some(egui::FocusDirection::Right)
+                } else if input.key_pressed(egui::Key::ArrowDown) {
+                    Some(egui::FocusDirection::Down)
+                } else if input.key_pressed(egui::Key::ArrowLeft) {
+                    Some(egui::FocusDirection::Left)
                 } else {
-                    0
+                    None
                 }
             });
-            if direction != 0 {
-                let current = AppSection::ALL.iter().position(|(section, _)| *section == self.active_section).unwrap_or(0);
-                let next = (current as isize + direction).rem_euclid(AppSection::ALL.len() as isize) as usize;
-                self.active_section = AppSection::ALL[next].0;
-                context.request_repaint();
+            if let Some(direction) = direction {
+                context.memory_mut(|memory| memory.move_focus(direction));
             }
         }
 
@@ -1363,14 +1365,16 @@ impl eframe::App for PeaceLockerApp {
                 ui.add_space(8.0);
                 ui.monospace("+--[ NAVIGATION ]--+");
                 ui.separator();
+                let needs_initial_focus = context.memory(|memory| memory.focused().is_none());
                 for (section, label) in AppSection::ALL {
-                    if ui
-                        .selectable_label(
-                            self.active_section == section,
-                            egui::RichText::new(label).monospace(),
-                        )
-                        .clicked()
-                    {
+                    let response = ui.selectable_label(
+                        self.active_section == section,
+                        egui::RichText::new(label).monospace(),
+                    );
+                    if section == AppSection::Overview && needs_initial_focus {
+                        response.request_focus();
+                    }
+                    if response.clicked() {
                         self.active_section = section;
                     }
                 }
@@ -1413,7 +1417,7 @@ impl eframe::App for PeaceLockerApp {
             ui.horizontal(|ui| {
                 ui.monospace(" PEACEVAULT // SECURE CONSOLE");
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.monospace(" [ARROWS] CHANGE SECTION");
+                    ui.monospace(" [ARROWS] MOVE FOCUS // ENTER SELECT");
                 });
             });
         });
