@@ -828,19 +828,34 @@ impl PeaceLockerApp {
             });
 
             terminal_panel(&mut columns[1], "QUICK ACTIONS", |ui| {
-                if ui.button(egui::RichText::new("[ ADD / MANAGE RULES ]").monospace()).clicked() {
+                if ui
+                    .button(egui::RichText::new("[ ADD / MANAGE RULES ]").monospace())
+                    .clicked()
+                {
                     self.active_section = AppSection::Rules;
                 }
-                if ui.button(egui::RichText::new("[ SECURITY / PIN ]").monospace()).clicked() {
+                if ui
+                    .button(egui::RichText::new("[ SECURITY / PIN ]").monospace())
+                    .clicked()
+                {
                     self.active_section = AppSection::Protection;
                 }
-                if ui.button(egui::RichText::new("[ MONITORING ]").monospace()).clicked() {
+                if ui
+                    .button(egui::RichText::new("[ MONITORING ]").monospace())
+                    .clicked()
+                {
                     self.active_section = AppSection::Monitoring;
                 }
-                if ui.button(egui::RichText::new("[ ACTIVITY ]").monospace()).clicked() {
+                if ui
+                    .button(egui::RichText::new("[ ACTIVITY ]").monospace())
+                    .clicked()
+                {
                     self.active_section = AppSection::Activity;
                 }
-                if ui.button(egui::RichText::new("[ SETTINGS ]").monospace()).clicked() {
+                if ui
+                    .button(egui::RichText::new("[ SETTINGS ]").monospace())
+                    .clicked()
+                {
                     self.active_section = AppSection::Settings;
                 }
             });
@@ -853,18 +868,33 @@ impl PeaceLockerApp {
             #[cfg(windows)]
             ui.monospace(format!(
                 " security ........... {}",
-                if self.security_session.is_some() { "UNLOCKED" } else if self.security_configured { "LOCKED" } else { "NOT CONFIGURED" }
+                if self.security_session.is_some() {
+                    "UNLOCKED"
+                } else if self.security_configured {
+                    "LOCKED"
+                } else {
+                    "NOT CONFIGURED"
+                }
             ));
             #[cfg(not(windows))]
             ui.monospace(" security ........... WINDOWS ONLY");
-            ui.monospace(format!(" policy rules ....... {}", self.core.snapshot().rules.len()));
+            ui.monospace(format!(
+                " policy rules ....... {}",
+                self.core.snapshot().rules.len()
+            ));
             ui.monospace(format!(" policy matches .... {}", self.matched_rule_count));
-            ui.monospace(format!(" event queue drops .. {}", self.event_queue.dropped_count()));
+            ui.monospace(format!(
+                " event queue drops .. {}",
+                self.event_queue.dropped_count()
+            ));
             ui.separator();
             ui.monospace(" [ MONITORS ]");
             #[cfg(windows)]
             {
-                ui.monospace(format!(" process ............ {}", self.process_monitor_status));
+                ui.monospace(format!(
+                    " process ............ {}",
+                    self.process_monitor_status
+                ));
                 ui.monospace(format!(" explorer ........... {}", self.explorer_status));
                 ui.monospace(format!(" browser ............ {}", self.browser_status));
             }
@@ -1347,8 +1377,12 @@ impl eframe::App for PeaceLockerApp {
         egui::TopBottomPanel::top("ascii_header").show(context, |ui| {
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    ui.heading(egui::RichText::new("PEACEVAULT").size(26.0).strong()
-                        .color(egui::Color32::from_rgb(255, 196, 92)));
+                    ui.heading(
+                        egui::RichText::new("PEACEVAULT")
+                            .size(26.0)
+                            .strong()
+                            .color(egui::Color32::from_rgb(255, 196, 92)),
+                    );
                     ui.monospace(" PRIVATE ACCESS // PROTECTION CONSOLE");
                 });
                 ui.separator();

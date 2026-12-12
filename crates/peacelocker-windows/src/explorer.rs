@@ -11,14 +11,14 @@ use std::{
 use peacelocker_monitor::{ExplorerObservation, ExplorerWindowIdentity};
 use thiserror::Error;
 use windows::{
-Win32::{
+    Win32::System::Variant::VARIANT,
+    Win32::{
         System::Com::{
             CLSCTX_ALL, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
         },
         UI::Shell::{IShellWindows, IWebBrowser2},
     },
     core::{GUID, Interface},
-    Win32::System::Variant::VARIANT,
 };
 use windows_sys::Win32::{
     Foundation::{CloseHandle, FILETIME, HANDLE},
@@ -150,7 +150,7 @@ fn enumerate_explorer_windows() -> Result<Vec<ExplorerObservation>, ExplorerEnum
 
     for index in 0..count {
         let variant = VARIANT::from(index);
-let dispatch = match unsafe { shell.Item(&variant) } {
+        let dispatch = match unsafe { shell.Item(&variant) } {
             Ok(v) => v,
             Err(_) => continue,
         };

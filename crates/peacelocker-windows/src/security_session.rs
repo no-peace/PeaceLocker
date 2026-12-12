@@ -4,8 +4,8 @@
 //! the data-encryption key. No default PIN or plaintext fallback exists.
 
 use peacelocker_security::{
-    authenticate_pin, generate_recovery_codes, hash_pin, verify_pin, AuthError, LockoutState,
-    PinAuthOutcome, PinError, RecoveryCodeError, RecoveryCodeSet,
+    AuthError, LockoutState, PinAuthOutcome, PinError, RecoveryCodeError, RecoveryCodeSet,
+    authenticate_pin, generate_recovery_codes, hash_pin, verify_pin,
 };
 use peacelocker_storage::{ConfigDocument, EncryptedStore, StoreError};
 use thiserror::Error;
@@ -99,12 +99,7 @@ impl SecuritySession {
             return Err(SecuritySessionError::NotConfigured);
         }
         let mut config = store.load()?;
-        let outcome = authenticate_pin(
-            pin,
-            &config.pin_verifier,
-            &mut config.lockout,
-            now_unix,
-        )?;
+        let outcome = authenticate_pin(pin, &config.pin_verifier, &mut config.lockout, now_unix)?;
         config.revision = config
             .revision
             .checked_add(1)
@@ -112,9 +107,10 @@ impl SecuritySession {
         config.updated_at_unix = config.updated_at_unix.max(now_unix);
         store.save(&config)?;
         match outcome {
-            PinAuthOutcome::Authenticated => {
-                Ok(UnlockResult::Authenticated(Box::new(Self { store, config })))
-            }
+            PinAuthOutcome::Authenticated => Ok(UnlockResult::Authenticated(Box::new(Self {
+                store,
+                config,
+            }))),
             PinAuthOutcome::Rejected { attempts_remaining } => {
                 Ok(UnlockResult::Rejected { attempts_remaining })
             }
@@ -137,9 +133,8 @@ impl SecuritySession {
         }
 
         let mut config = store.load()?;
-        let mut recovery = RecoveryCodeSet::from_stored_verifiers(
-            std::mem::take(&mut config.recovery_verifiers),
-        )?;
+        let mut recovery =
+            RecoveryCodeSet::from_stored_verifiers(std::mem::take(&mut config.recovery_verifiers))?;
         let submitted = std::str::from_utf8(recovery_code)
             .map_err(|_| SecuritySessionError::InvalidRecoveryCode)?;
         if !recovery.consume(submitted) {
@@ -149,7 +144,9 @@ impl SecuritySession {
         config.pin_verifier = hash_pin(new_pin)?;
         config.recovery_verifiers = recovery.verifiers_for_storage().to_vec();
         config.lockout = LockoutState::default();
-        config.revision = config.revision.checked_add(1)
+        config.revision = config
+            .revision
+            .checked_add(1)
             .ok_or(StoreError::InvalidConfiguration)?;
         config.updated_at_unix = config.updated_at_unix.max(now_unix);
         store.save(&config)?;
@@ -174,7 +171,9 @@ impl SecuritySession {
 
         let mut next = self.config.clone();
         next.pin_verifier = hash_pin(new_pin)?;
-        next.revision = next.revision.checked_add(1)
+        next.revision = next
+            .revision
+            .checked_add(1)
             .ok_or(StoreError::InvalidConfiguration)?;
         next.updated_at_unix = next.updated_at_unix.max(now_unix);
         self.store.save(&next)?;
@@ -215,20 +214,29 @@ mod tests {
     fn recovery_code_is_consumed_and_replaces_pin() {
         let directory = tempfile::tempdir().expect("temporary directory");
         let path = directory.path().join("config.enc");
-        let (_session, setup) =
-            SecuritySession::setup(&path, b"old passphrase", 1_800_000_000)
-                .expect("first-run setup succeeds");
+        let (_session, setup) = SecuritySession::setup(&path, b"old passphrase", 1_800_000_000)
+            .expect("first-run setup succeeds");
         let code = setup.recovery_codes[0].clone();
 
         let recovered = SecuritySession::recover_with_code(
-            &path, code.as_bytes(), b"new passphrase", 1_800_000_001,
-        ).expect("recovery succeeds");
-        assert_eq!(recovered.config().recovery_verifiers.len(), RECOVERY_CODE_COUNT - 1);
+            &path,
+            code.as_bytes(),
+            b"new passphrase",
+            1_800_000_001,
+        )
+        .expect("recovery succeeds");
+        assert_eq!(
+            recovered.config().recovery_verifiers.len(),
+            RECOVERY_CODE_COUNT - 1
+        );
         drop(recovered);
 
         assert!(matches!(
             SecuritySession::recover_with_code(
-                &path, code.as_bytes(), b"another passphrase", 1_800_000_002,
+                &path,
+                code.as_bytes(),
+                b"another passphrase",
+                1_800_000_002,
             ),
             Err(SecuritySessionError::InvalidRecoveryCode)
         ));
@@ -246,15 +254,15 @@ mod tests {
     fn pin_change_requires_current_pin_and_persists_new_verifier() {
         let directory = tempfile::tempdir().expect("temporary directory");
         let path = directory.path().join("config.enc");
-        let (mut session, _setup) =
-            SecuritySession::setup(&path, b"old passphrase", 1_800_000_000)
-                .expect("first-run setup succeeds");
+        let (mut session, _setup) = SecuritySession::setup(&path, b"old passphrase", 1_800_000_000)
+            .expect("first-run setup succeeds");
 
         assert!(matches!(
             session.change_pin(b"wrong", b"new passphrase", 1_800_000_001),
             Err(SecuritySessionError::InvalidCurrentPin)
         ));
-        session.change_pin(b"old passphrase", b"new passphrase", 1_800_000_002)
+        session
+            .change_pin(b"old passphrase", b"new passphrase", 1_800_000_002)
             .expect("correct current PIN changes credential");
         drop(session);
 

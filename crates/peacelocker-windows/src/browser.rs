@@ -10,8 +10,9 @@ use std::{
 };
 use thiserror::Error;
 use windows::{
+    Win32::System::Variant::VARIANT,
     Win32::{
-Foundation::HWND,
+        Foundation::HWND,
         System::Com::{
             CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
             CoUninitialize,
@@ -21,7 +22,6 @@ Foundation::HWND,
             UIA_AutomationIdPropertyId, UIA_ValuePatternId,
         },
     },
-    Win32::System::Variant::VARIANT,
 };
 use windows_sys::Win32::{
     Foundation::{CloseHandle, FILETIME, HANDLE},
@@ -171,7 +171,7 @@ fn enumerate_active_browser(automation: &IUIAutomation) -> Result<Option<Browser
         return Ok(None);
     }
     let mut pid = 0u32;
-if unsafe { GetWindowThreadProcessId(hwnd, &mut pid) } == 0 || pid == 0 {
+    if unsafe { GetWindowThreadProcessId(hwnd, &mut pid) } == 0 || pid == 0 {
         return Ok(None);
     }
     let Some((browser, creation_time)) = browser_process(pid) else {
