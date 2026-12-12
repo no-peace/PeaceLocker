@@ -21,7 +21,7 @@ Foundation::HWND,
             UIA_AutomationIdPropertyId, UIA_ValuePatternId,
         },
     },
-    core::VARIANT,
+    Win32::System::Variant::VARIANT,
 };
 use windows_sys::Win32::{
     Foundation::{CloseHandle, FILETIME, HANDLE},
