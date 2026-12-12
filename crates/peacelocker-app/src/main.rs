@@ -45,13 +45,13 @@ fn main() -> eframe::Result<()> {
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("PeaceVault")
-            .with_inner_size([1120.0, 720.0])
-            .with_min_inner_size([800.0, 560.0]),
+            .with_title("Peace's Vault")
+            .with_inner_size([1180.0, 720.0])
+            .with_min_inner_size([900.0, 600.0]),
         ..Default::default()
     };
     eframe::run_native(
-        "PeaceVault",
+        "Peace's Vault",
         options,
         Box::new(|_cc| Ok(Box::new(PeaceVaultApp::default()))),
     )
@@ -828,10 +828,10 @@ impl PeaceVaultApp {
                         .num_columns(4)
                         .spacing([12.0, 9.0])
                         .show(ui, |ui| {
-                            ui.strong("STATUS");
-                            ui.strong("TYPE");
-                            ui.strong("LABEL");
-                            ui.strong("PATH / VALUE");
+                            ui.label(egui::RichText::new("STATUS").strong());
+                            ui.label(egui::RichText::new("TYPE").strong());
+                            ui.label(egui::RichText::new("LABEL").strong());
+                            ui.label(egui::RichText::new("PATH / VALUE").strong());
                             ui.end_row();
                             for rule in rules.iter().take(14) {
                                 ui.label(egui::RichText::new(if rule.enabled { "ON" } else { "OFF" })
