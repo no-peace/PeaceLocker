@@ -11,19 +11,10 @@ use std::{
 use peacelocker_monitor::{ExplorerObservation, ExplorerWindowIdentity};
 use thiserror::Error;
 use windows::{
-<<<<<<< HEAD
-    core::{GUID, Interface},
-    Win32::{
-        System::{Com::{
-            CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_ALL,
-            COINIT_APARTMENTTHREADED,
-        }, Variant::VARIANT},
-=======
-    Win32::{
+Win32::{
         System::Com::{
             CLSCTX_ALL, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
         },
->>>>>>> 3245969 (idk)
         UI::Shell::{IShellWindows, IWebBrowser2},
     },
     core::{GUID, Interface, VARIANT},
@@ -158,13 +149,7 @@ fn enumerate_explorer_windows() -> Result<Vec<ExplorerObservation>, ExplorerEnum
 
     for index in 0..count {
         let variant = VARIANT::from(index);
-<<<<<<< HEAD
-        let dispatch = match unsafe { shell.Item(&variant) } { Ok(v) => v, Err(_) => continue };
-        let browser: IWebBrowser2 = match dispatch.cast() { Ok(v) => v, Err(_) => continue };
-        let hwnd = match unsafe { browser.HWND() } { Ok(v) => v.0, Err(_) => continue };
-        if !is_file_explorer_window(hwnd) { continue; }
-=======
-        let dispatch = match unsafe { shell.Item(&variant) } {
+let dispatch = match unsafe { shell.Item(&variant) } {
             Ok(v) => v,
             Err(_) => continue,
         };
@@ -179,7 +164,6 @@ fn enumerate_explorer_windows() -> Result<Vec<ExplorerObservation>, ExplorerEnum
         if !is_file_explorer_window(hwnd) {
             continue;
         }
->>>>>>> 3245969 (idk)
 
         let location = match unsafe { browser.LocationURL() } {
             Ok(v) => v.to_string(),
