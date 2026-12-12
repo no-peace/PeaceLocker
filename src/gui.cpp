@@ -3,6 +3,7 @@
 #include "config.h"
 #include "monitor.h"
 #include "capture.h"
+#include "tray.h"
 #include "path_utils.h"
 #include <windows.h>
 #include <windowsx.h>
@@ -1587,15 +1588,15 @@ void LayoutDashboard(HWND hwnd, DashboardCtx* ctx) {
 
     const int listInset = 14;
     int listX = ctx->panelList.left + listInset;
-    int listY = ctx->panelList.top + listInset;
+    int listY = ctx->panelList.top + 48;
     int listW = (ctx->panelList.right - ctx->panelList.left) - listInset * 2;
-    int listH = (ctx->panelList.bottom - ctx->panelList.top) - listInset * 2 - 34;
+    int listH = (ctx->panelList.bottom - ctx->panelList.top) - 48 - listInset - 34;
     if (listH < 120) listH = 120;
     MoveWindow(ctx->hList, listX, listY, listW, listH, TRUE);
     ctx->statusRect = { listX, ctx->panelList.bottom - 34, listX + listW, ctx->panelList.bottom - 12 };
 
     int bx = ctx->panelActions.left + 12;
-    int by = ctx->panelActions.top + 14;
+    int by = ctx->panelActions.top + 48;
     int bw = (ctx->panelActions.right - ctx->panelActions.left) - 24;
     for (int i = 0; i < ctx->buttonCount; ++i) {
         MoveWindow(ctx->hButtons[i], bx, by, bw, 34, TRUE);
@@ -1658,6 +1659,11 @@ void PaintDashboard(HWND hwnd, DashboardCtx* ctx) {
     if (ctx) {
         ui::DrawRoundedCard(dc, ctx->panelList, 14, RGB(30, 11, 11), RGB(97, 44, 32), 1);
         ui::DrawRoundedCard(dc, ctx->panelActions, 14, RGB(28, 10, 10), RGB(97, 44, 32), 1);
+
+        RECT listHeading{ ctx->panelList.left + 16, ctx->panelList.top + 12, ctx->panelList.right - 16, ctx->panelList.top + 38 };
+        ui::DrawTextLine(dc, listHeading, L"PROTECTED ITEMS", (HFONT)ctx->fBody.get(), ui::kAccentBg, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+        RECT actionHeading{ ctx->panelActions.left + 14, ctx->panelActions.top + 12, ctx->panelActions.right - 14, ctx->panelActions.top + 38 };
+        ui::DrawTextLine(dc, actionHeading, L"QUICK ACTIONS", (HFONT)ctx->fBody.get(), ui::kAccentBg, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
 
         RECT title{ 34, 22, rc.right - 40, 72 };
         ui::DrawTextLine(dc, title, APP_NAME_L, (HFONT)ctx->fTitle.get(), ui::kText, DT_LEFT | DT_SINGLELINE | DT_VCENTER);
@@ -1749,9 +1755,16 @@ LRESULT CALLBACK DashboardProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_DRAWITEM:
         DrawDashboardButton(reinterpret_cast<DRAWITEMSTRUCT*>(lp));
         return TRUE;
+    case WM_GETMINMAXINFO: {
+        auto* limits = reinterpret_cast<MINMAXINFO*>(lp);
+        limits->ptMinTrackSize.x = 900;
+        limits->ptMinTrackSize.y = 600;
+        return 0;
+    }
     case WM_SIZE:
         if (wp == SIZE_MINIMIZED) {
             ShowWindow(hwnd, SW_HIDE);
+            if (ctx && ctx->hwndHost) SetTrayTip(L"Peace’s Vault - Running in the notification area");
             return 0;
         }
         if (ctx) {
@@ -1783,6 +1796,7 @@ LRESULT CALLBACK DashboardProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             break;
         case IDC_DASH_CLOSE:
             ShowWindow(hwnd, SW_HIDE);
+            SetTrayTip(L"Peace’s Vault - Running in the notification area");
             return 0;
         case IDC_DASH_EXIT:
             DashboardPostHostCommand(ctx, IDM_EXIT);
@@ -1796,6 +1810,7 @@ LRESULT CALLBACK DashboardProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return 0;
     case WM_CLOSE:
         ShowWindow(hwnd, SW_HIDE);
+        if (ctx && ctx->hwndHost) SetTrayTip(L"Peace’s Vault - Running in the notification area");
         return 0;
     case WM_DESTROY:
         KillTimer(hwnd, 2);
@@ -1821,21 +1836,24 @@ void ShowDashboard(HINSTANCE hInst, HWND hwndParent) {
     g_dashboard.hwndHost = hwndParent;
     if (!g_dashboard.hwnd) {
         RECT rc = ui::CenterRect(1180, 720);
-        g_dashboard.hwnd = CreateWindowExW(WS_EX_TOPMOST, L"PeaceVaultDashboard", APP_NAME_L,
-            WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN,
+        g_dashboard.hwnd = CreateWindowExW(WS_EX_APPWINDOW, L"PeaceVaultDashboard", APP_NAME_L,
+            WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_THICKFRAME | WS_CLIPCHILDREN,
             rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top,
             hwndParent, nullptr, hInst, &g_dashboard);
         if (!g_dashboard.hwnd) return;
     }
 
     RefreshDashboardList(&g_dashboard);
-    ShowWindow(g_dashboard.hwnd, SW_SHOW);
+    SetTrayTip(L"Peace’s Vault - Dashboard open");
+    ShowWindow(g_dashboard.hwnd, IsIconic(g_dashboard.hwnd) ? SW_RESTORE : SW_SHOW);
+    SetWindowPos(g_dashboard.hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     SetForegroundWindow(g_dashboard.hwnd);
 }
 
 void FocusDashboard() {
     if (!g_dashboard.hwnd) return;
-    ShowWindow(g_dashboard.hwnd, SW_SHOW);
+    ShowWindow(g_dashboard.hwnd, IsIconic(g_dashboard.hwnd) ? SW_RESTORE : SW_SHOW);
+    SetWindowPos(g_dashboard.hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     SetForegroundWindow(g_dashboard.hwnd);
 }
 
