@@ -24,7 +24,7 @@ fn default_config_path() -> Option<PathBuf> {
         .map(PathBuf::from)
         .filter(|root| root.is_absolute())
         .map(|root| {
-            let vault = root.join("PeaceVault").join("config.enc");
+            let vault = root.join("Peace's Vault").join("config.enc");
             let legacy = root.join("PeaceLocker").join("config.enc");
             if vault.exists() || !legacy.exists() {
                 vault
@@ -460,8 +460,8 @@ impl PeaceVaultApp {
         egui::CentralPanel::default().show(context, |ui| {
             ui.vertical_centered(|ui| {
                 ui.add_space(42.0);
-                ui.heading(egui::RichText::new("PEACEVAULT").size(34.0).strong().color(egui::Color32::from_rgb(255, 196, 92)));
-                ui.label(egui::RichText::new("PRIVATE ACCESS // SECURE VAULT").monospace().color(egui::Color32::from_rgb(197, 155, 125)));
+                ui.heading(egui::RichText::new("Peace's Vault").size(34.0).strong().color(egui::Color32::from_rgb(255, 196, 92)));
+                ui.label(egui::RichText::new("PRIVATE ACCESS  /  SECURE VAULT").monospace().color(egui::Color32::from_rgb(197, 155, 125)));
                 ui.add_space(24.0);
                 ui.group(|ui| {
                     ui.set_min_width(430.0);
