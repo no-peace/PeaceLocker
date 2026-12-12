@@ -1355,7 +1355,16 @@ impl eframe::App for PeaceVaultApp {
         }
 
         egui::TopBottomPanel::top("peacevault_header").show(context, |ui| {
-            ui.add_space(5.0);
+            let header_rect = ui.available_rect_before_wrap();
+            ui.painter().rect_filled(
+                egui::Rect::from_min_size(
+                    header_rect.min,
+                    egui::vec2(header_rect.width(), 5.0),
+                ),
+                0.0,
+                egui::Color32::from_rgb(255, 188, 64),
+            );
+            ui.add_space(8.0);
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
                     ui.heading(egui::RichText::new("Peace's Vault")
