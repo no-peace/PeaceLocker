@@ -1596,11 +1596,17 @@ void LayoutDashboard(HWND hwnd, DashboardCtx* ctx) {
     ctx->statusRect = { listX, ctx->panelList.bottom - 34, listX + listW, ctx->panelList.bottom - 12 };
 
     int bx = ctx->panelActions.left + 12;
-    int by = ctx->panelActions.top + 48;
+    int by = ctx->panelActions.top + 44;
     int bw = (ctx->panelActions.right - ctx->panelActions.left) - 24;
+    const int buttonGap = 6;
+    int availableButtonHeight = ctx->panelActions.bottom - by - 12;
+    int buttonHeight = ctx->buttonCount > 0
+        ? (availableButtonHeight - buttonGap * (ctx->buttonCount - 1)) / ctx->buttonCount
+        : 34;
+    buttonHeight = (std::max)(18, (std::min)(34, buttonHeight));
     for (int i = 0; i < ctx->buttonCount; ++i) {
-        MoveWindow(ctx->hButtons[i], bx, by, bw, 34, TRUE);
-        by += 40;
+        MoveWindow(ctx->hButtons[i], bx, by, bw, buttonHeight, TRUE);
+        by += buttonHeight + buttonGap;
     }
 
     int c1 = 110;
@@ -1758,7 +1764,7 @@ LRESULT CALLBACK DashboardProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_GETMINMAXINFO: {
         auto* limits = reinterpret_cast<MINMAXINFO*>(lp);
         limits->ptMinTrackSize.x = 900;
-        limits->ptMinTrackSize.y = 600;
+        limits->ptMinTrackSize.y = 650;
         return 0;
     }
     case WM_SIZE:
