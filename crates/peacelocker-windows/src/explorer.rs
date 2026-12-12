@@ -17,7 +17,8 @@ Win32::{
         },
         UI::Shell::{IShellWindows, IWebBrowser2},
     },
-    core::{GUID, Interface, VARIANT},
+    core::{GUID, Interface},
+    Win32::System::Variant::VARIANT,
 };
 use windows_sys::Win32::{
     Foundation::{CloseHandle, FILETIME, HANDLE},
@@ -158,7 +159,7 @@ let dispatch = match unsafe { shell.Item(&variant) } {
             Err(_) => continue,
         };
         let hwnd = match unsafe { browser.HWND() } {
-            Ok(v) => v as isize,
+            Ok(v) => v.0,
             Err(_) => continue,
         };
         if !is_file_explorer_window(hwnd) {
