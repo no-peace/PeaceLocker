@@ -277,7 +277,7 @@ The Overview screen follows the original two-column dashboard layout: protected 
 | Section | Purpose |
 |---|---|
 | **[01] OVERVIEW** | Application status, rule count, match count, monitor states, and latest event |
-| **[02] PROTECTION** | First-run setup, unlock, and explicit lock |
+| **[02] PROTECTION** | Current authenticated session status and explicit lock |
 | **[03] MONITORING** | Start/stop controls for process, Explorer, and browser observers |
 | **[04] RULES** | Create, edit, enable/disable, and delete rules |
 | **[05] ACTIVITY** | Current in-memory event and match counters |
