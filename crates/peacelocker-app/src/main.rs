@@ -24,7 +24,7 @@ fn default_config_path() -> Option<PathBuf> {
         .map(PathBuf::from)
         .filter(|root| root.is_absolute())
         .map(|root| {
-            let vault = root.join("Peace's Vault").join("config.enc");
+            let vault = root.join("PeaceVault").join("config.enc");
             let legacy = root.join("PeaceLocker").join("config.enc");
             if vault.exists() || !legacy.exists() {
                 vault
