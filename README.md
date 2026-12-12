@@ -1,11 +1,11 @@
-# PeaceLocker
+# PeaceVault
 
-PeaceLocker is an experimental Windows desktop application written in Rust. It currently provides a PIN-gated encrypted configuration store, rule management, and optional read-only process, File Explorer, and browser observation.
+PeaceVault is an experimental Windows desktop application written in Rust. It currently provides a PIN-gated encrypted configuration store, rule management, and optional read-only process, File Explorer, and browser observation.
 
 > [!CAUTION]
 > **This is not a production security product.** The Rust rewrite has not been verified by a successful build/test run in the current development environment, has not completed Windows runtime testing or independent security review, and does not enforce blocking. Do not rely on it to protect files, stop applications, block websites, or secure sensitive data. The `Block` rule action is currently a policy label only.
 
-The Rust rewrite is on `main`. Legacy C/C++ application sources and the old executable are not part of this repository.
+The Rust application is on `main`. The original C/C++ implementation and legacy executable are retained under `og_files/` for reference only; they are not built into the Rust application.
 
 ## Contents
 
@@ -16,7 +16,7 @@ The Rust rewrite is on `main`. Legacy C/C++ application sources and the old exec
 - [Download the source](#download-the-source)
 - [Build and launch](#build-and-launch)
 - [First launch and setup](#first-launch-and-setup)
-- [Using PeaceLocker](#using-peacelocker)
+- [Using PeaceVault](#using-peacevault)
 - [Where data is stored](#where-data-is-stored)
 - [Validation commands](#validation-commands)
 - [Troubleshooting](#troubleshooting)
@@ -49,7 +49,7 @@ Supported browser process names currently include Chrome, Edge, Firefox, Brave, 
 
 These limitations are important:
 
-- **No enforcement:** PeaceLocker does not suspend or terminate processes, deny folder access, or block browser navigation. A matching `Block` rule does not block anything.
+- **No enforcement:** PeaceVault does not suspend or terminate processes, deny folder access, or block browser navigation. A matching `Block` rule does not block anything.
 - **No recovery or PIN management UI:** Recovery-code consumption and PIN-change operations exist in the Windows security-session API and have source-level tests, but the desktop UI does not expose those workflows yet.
 - **No recovery UI after losing the passphrase:** Do not assume the displayed recovery codes can currently unlock the app through the interface.
 - No durable event history; activity is in-memory and is lost when the app exits.
@@ -234,12 +234,12 @@ There is currently no installer. Building the project creates a development exec
 
 ## First launch and setup
 
-1. Launch PeaceLocker with `cargo run -p peacelocker-app`.
+1. Launch PeaceVault with `cargo run -p peacelocker-app`.
 2. Select **[02] PROTECTION** in the left navigation.
 3. On first launch, the panel displays **FIRST-RUN SETUP**.
 4. Enter a passphrase between **6 and 128 UTF-8 bytes** in the first field. Enter it again in the confirmation field. A longer, unique passphrase is preferable to a short numeric PIN.
 5. Select **[ CREATE SECURE STORE ]**.
-6. PeaceLocker creates the encrypted configuration under your Windows user profile and displays eight recovery codes.
+6. PeaceVault creates the encrypted configuration under your Windows user profile and displays eight recovery codes.
 7. Copy or write the recovery codes to a secure offline location. Each code is single-use. Do not put them in source control, screenshots, chat messages, or an unencrypted text file.
 8. Select **[ I SAVED MY RECOVERY CODES ]** to clear the displayed codes from the application.
 9. The session is now unlocked and you can open the Rules panel.
@@ -255,7 +255,7 @@ On later launches:
 
 The lockout is persisted in the encrypted configuration. Changing the system clock backwards is treated as a fail-closed condition by the authentication logic; it is not a supported way to bypass the lockout.
 
-## Using PeaceLocker
+## Using PeaceVault
 
 ### Navigation
 
@@ -276,7 +276,7 @@ The left-side navigation contains:
 
 On Windows:
 
-1. Unlock PeaceLocker from **Protection**.
+1. Unlock PeaceVault from **Protection**.
 2. Open **Rules**.
 3. Enter a descriptive name in **NAME**.
 4. Choose a target type:
@@ -314,17 +314,13 @@ Locking the UI does not stop any monitor worker already started. Stop observers 
 
 ## Where data is stored
 
-On Windows, the encrypted configuration file is:
+On Windows, the current encrypted configuration file is:
 
 ```text
-%LOCALAPPDATA%\\PeaceLocker\\config.enc
+%LOCALAPPDATA%\\PeaceVault\\config.enc
 ```
 
-The store may also create a previous-generation backup:
-
-```text
-%LOCALAPPDATA%\\PeaceLocker\\config.enc.bak
-```
+For compatibility, the app opens an existing legacy store at `%LOCALAPPDATA%\\PeaceLocker\\config.enc` when the new PeaceVault store does not exist. It does not silently overwrite that legacy file. A previous-generation backup may be stored beside the selected configuration as `config.enc.bak`.
 
 The backup is an encrypted copy of the previous authenticated configuration. Backup restore exists in the storage layer but is not currently exposed as a desktop UI workflow.
 
