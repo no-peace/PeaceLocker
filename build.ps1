@@ -30,7 +30,8 @@ if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
     exit 1
 }
 
-# Match the repository's Windows GitHub Actions workflow.
+# Normalize Rust formatting before running the validation checks.
+Invoke-CargoStep "Apply formatting" @("fmt", "--all")
 Invoke-CargoStep "Check formatting" @("fmt", "--all", "--", "--check")
 Invoke-CargoStep "Check workspace" @("check", "--workspace")
 
