@@ -815,14 +815,6 @@ impl PeaceVaultApp {
         let rules = self.core.snapshot().rules;
         ui.columns(2, |columns| {
             terminal_panel(&mut columns[0], "PROTECTED ITEMS", |ui| {
-                ui.horizontal(|ui| {
-                    ui.strong("STATUS");
-                    ui.add_space(18.0);
-                    ui.strong("TYPE / NAME");
-                    ui.add_space(24.0);
-                    ui.strong("TARGET");
-                });
-                ui.separator();
                 if rules.is_empty() {
                     ui.add_space(18.0);
                     ui.vertical_centered(|ui| {
@@ -830,38 +822,58 @@ impl PeaceVaultApp {
                         ui.label(egui::RichText::new("Add an app, folder, or website rule to get started.")
                             .color(egui::Color32::from_rgb(197, 155, 125)));
                     });
-                }
-                for rule in rules.iter().take(14) {
-                    ui.horizontal(|ui| {
-                        ui.label(egui::RichText::new(if rule.enabled { "● ON" } else { "○ OFF" })
-                            .color(if rule.enabled { egui::Color32::from_rgb(255, 188, 64) } else { egui::Color32::from_rgb(197, 155, 125) }));
-                        ui.label(egui::RichText::new(format!("{:?}", rule.target_kind)).strong());
-                        ui.label(rule.label.clone());
-                    });
-                    ui.label(egui::RichText::new(format!("   {}", rule.target))
-                        .color(egui::Color32::from_rgb(197, 155, 125)));
-                    ui.separator();
-                }
-                if rules.len() > 14 {
-                    ui.label(format!("+ {} more item(s)", rules.len() - 14));
+                } else {
+                    egui::Grid::new("peacevault_protected_items")
+                        .striped(true)
+                        .num_columns(4)
+                        .spacing([12.0, 9.0])
+                        .show(ui, |ui| {
+                            ui.strong("STATUS");
+                            ui.strong("TYPE");
+                            ui.strong("LABEL");
+                            ui.strong("PATH / VALUE");
+                            ui.end_row();
+                            for rule in rules.iter().take(14) {
+                                ui.label(egui::RichText::new(if rule.enabled { "ON" } else { "OFF" })
+                                    .color(if rule.enabled { egui::Color32::from_rgb(255, 188, 64) } else { egui::Color32::from_rgb(197, 155, 125) }));
+                                ui.label(format!("{:?}", rule.target_kind));
+                                ui.label(rule.label.clone());
+                                ui.label(rule.target.clone());
+                                ui.end_row();
+                            }
+                        });
+                    if rules.len() > 14 {
+                        ui.label(format!("+ {} more item(s)", rules.len() - 14));
+                    }
                 }
                 ui.label(egui::RichText::new("Rules are saved policies; enforcement is not implemented yet.")
                     .small().color(egui::Color32::from_rgb(255, 190, 90)));
             });
             terminal_panel(&mut columns[1], "QUICK ACTIONS", |ui| {
-                let actions = [
-                    ("Add / Manage Rules", AppSection::Rules),
-                    ("Monitoring", AppSection::Monitoring),
-                    ("Security / PIN", AppSection::Protection),
-                    ("Activity History", AppSection::Activity),
-                    ("Security Information", AppSection::Security),
-                    ("Notifications", AppSection::Notifications),
-                    ("Application Settings", AppSection::Settings),
-                ];
-                for (label, section) in actions {
-                    if ui.add_sized([ui.available_width(), 36.0], egui::Button::new(
-                        egui::RichText::new(label).strong()
-                    )).clicked() {
+                if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("Add App Rule...")).clicked() {
+                    self.rule_kind = RuleTargetKind::ProcessName;
+                    self.active_section = AppSection::Rules;
+                }
+                ui.add_space(5.0);
+                if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("Add Folder Rule...")).clicked() {
+                    self.rule_kind = RuleTargetKind::FolderPath;
+                    self.active_section = AppSection::Rules;
+                }
+                ui.add_space(5.0);
+                if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("Add Website Rule...")).clicked() {
+                    self.rule_kind = RuleTargetKind::BrowserHost;
+                    self.active_section = AppSection::Rules;
+                }
+                ui.add_space(5.0);
+                for (label, section) in [
+                    ("Manage Protected Items...", AppSection::Rules),
+                    ("Change PIN...", AppSection::Protection),
+                    ("Monitoring...", AppSection::Monitoring),
+                    ("Activity History...", AppSection::Activity),
+                    ("Security Information...", AppSection::Security),
+                    ("Application Settings...", AppSection::Settings),
+                ] {
+                    if ui.add_sized([ui.available_width(), 36.0], egui::Button::new(label)).clicked() {
                         self.active_section = section;
                     }
                     ui.add_space(5.0);
