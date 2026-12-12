@@ -37,13 +37,13 @@ fn main() -> eframe::Result<()> {
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("PeaceLocker")
+            .with_title("PeaceVault")
             .with_inner_size([1120.0, 720.0])
             .with_min_inner_size([800.0, 560.0]),
         ..Default::default()
     };
     eframe::run_native(
-        "PeaceLocker",
+        "PeaceVault",
         options,
         Box::new(|_cc| Ok(Box::new(PeaceLockerApp::default()))),
     )
@@ -445,6 +445,67 @@ impl PeaceLockerApp {
         }
         self.recovery_codes.clear();
         self.security_message = "RECOVERY CODES ACKNOWLEDGED // keep them offline".into();
+    }
+
+    #[cfg(windows)]
+    fn show_startup_gate(&mut self, context: &egui::Context) {
+        egui::CentralPanel::default().show(context, |ui| {
+            ui.vertical_centered(|ui| {
+                ui.add_space(42.0);
+                ui.heading(egui::RichText::new("PEACEVAULT").size(34.0).strong().color(egui::Color32::from_rgb(255, 196, 92)));
+                ui.label(egui::RichText::new("PRIVATE ACCESS // SECURE VAULT").monospace().color(egui::Color32::from_rgb(197, 155, 125)));
+                ui.add_space(24.0);
+                ui.group(|ui| {
+                    ui.set_min_width(430.0);
+                    ui.set_max_width(520.0);
+                    if !self.recovery_codes.is_empty() {
+                        ui.heading("RECOVERY CODES");
+                        ui.label("Your secure store has been created. Save these codes offline before continuing.");
+                        ui.add_space(12.0);
+                        for pair in self.recovery_codes.chunks(2) {
+                            ui.horizontal(|ui| {
+                                for code in pair {
+                                    ui.add_sized([190.0, 30.0], egui::Label::new(
+                                        egui::RichText::new(code).monospace().strong()
+                                    ).selectable(true));
+                                }
+                            });
+                        }
+                        ui.add_space(12.0);
+                        if ui.button(egui::RichText::new("[ I SAVED MY RECOVERY CODES ]").strong()).clicked() {
+                            self.acknowledge_recovery_codes();
+                        }
+                    } else if self.security_configured {
+                        ui.heading("WELCOME BACK");
+                        ui.label("Enter your passphrase to unlock your encrypted configuration.");
+                        ui.add_space(10.0);
+                        ui.add_sized([360.0, 34.0], egui::TextEdit::singleline(&mut self.pin_input)
+                            .password(true).hint_text("PIN / passphrase"));
+                        ui.add_space(8.0);
+                        if ui.button(egui::RichText::new("[ UNLOCK PEACEVAULT ]").strong()).clicked() {
+                            self.unlock_security();
+                        }
+                    } else {
+                        ui.heading("FIRST-TIME SETUP");
+                        ui.label("Create your security PIN to initialize the vault.");
+                        ui.label("Use 6–128 bytes. A longer passphrase is recommended.");
+                        ui.add_space(10.0);
+                        ui.add_sized([360.0, 34.0], egui::TextEdit::singleline(&mut self.pin_input)
+                            .password(true).hint_text("Create PIN / passphrase"));
+                        ui.add_sized([360.0, 34.0], egui::TextEdit::singleline(&mut self.pin_confirmation)
+                            .password(true).hint_text("Confirm PIN / passphrase"));
+                        ui.add_space(8.0);
+                        if ui.button(egui::RichText::new("[ CREATE SECURE VAULT ]").strong()).clicked() {
+                            self.setup_security();
+                        }
+                    }
+                    ui.separator();
+                    ui.label(egui::RichText::new(&self.security_message).monospace());
+                });
+                ui.add_space(18.0);
+                ui.label(egui::RichText::new("Keyboard: Tab to move between fields · Enter to activate").small().color(egui::Color32::from_rgb(197, 155, 125)));
+            });
+        });
     }
 
     #[cfg(windows)]
@@ -1224,14 +1285,15 @@ impl Drop for PeaceLockerApp {
 impl eframe::App for PeaceLockerApp {
     fn update(&mut self, context: &egui::Context, _frame: &mut eframe::Frame) {
         let mut visuals = egui::Visuals::dark();
-        visuals.panel_fill = egui::Color32::from_rgb(7, 14, 10);
-        visuals.window_fill = egui::Color32::from_rgb(9, 18, 13);
-        visuals.extreme_bg_color = egui::Color32::from_rgb(3, 8, 5);
-        visuals.override_text_color = Some(egui::Color32::from_rgb(150, 235, 170));
-        visuals.selection.bg_fill = egui::Color32::from_rgb(24, 76, 43);
-        visuals.widgets.inactive.bg_fill = egui::Color32::from_rgb(13, 32, 20);
-        visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(23, 65, 37);
-        visuals.widgets.active.bg_fill = egui::Color32::from_rgb(35, 92, 52);
+        visuals.panel_fill = egui::Color32::from_rgb(19, 8, 8);
+        visuals.window_fill = egui::Color32::from_rgb(35, 13, 13);
+        visuals.extreme_bg_color = egui::Color32::from_rgb(14, 5, 5);
+        visuals.override_text_color = Some(egui::Color32::from_rgb(255, 242, 214));
+        visuals.selection.bg_fill = egui::Color32::from_rgb(88, 36, 28);
+        visuals.widgets.inactive.bg_fill = egui::Color32::from_rgb(53, 22, 18);
+        visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(80, 32, 24);
+        visuals.widgets.active.bg_fill = egui::Color32::from_rgb(110, 48, 28);
+        visuals.hyperlink_color = egui::Color32::from_rgb(255, 196, 92);
         context.set_visuals(visuals);
 
         #[cfg(windows)]
@@ -1240,6 +1302,33 @@ impl eframe::App for PeaceLockerApp {
         self.drain_explorer_messages();
         #[cfg(windows)]
         self.drain_browser_messages();
+
+        // The original app's first-run PIN setup was a dedicated startup dialog.
+        // Keep setup/unlock and one-time recovery-code acknowledgement ahead of the dashboard.
+        #[cfg(windows)]
+        if self.security_session.is_none() || !self.recovery_codes.is_empty() {
+            self.show_startup_gate(context);
+            return;
+        }
+
+        // Arrow-only section navigation when a text field is not being edited.
+        if !context.wants_keyboard_input() {
+            let direction = context.input(|input| {
+                if input.key_pressed(egui::Key::ArrowUp) || input.key_pressed(egui::Key::ArrowLeft) {
+                    -1
+                } else if input.key_pressed(egui::Key::ArrowDown) || input.key_pressed(egui::Key::ArrowRight) {
+                    1
+                } else {
+                    0
+                }
+            });
+            if direction != 0 {
+                let current = AppSection::ALL.iter().position(|(section, _)| *section == self.active_section).unwrap_or(0);
+                let next = (current as isize + direction).rem_euclid(AppSection::ALL.len() as isize) as usize;
+                self.active_section = AppSection::ALL[next].0;
+                context.request_repaint();
+            }
+        }
 
         egui::TopBottomPanel::top("ascii_header").show(context, |ui| {
             ui.horizontal(|ui| {
@@ -1262,8 +1351,8 @@ impl eframe::App for PeaceLockerApp {
                 });
                 ui.separator();
                 ui.vertical(|ui| {
-                    ui.monospace(" [ SYSTEM CONSOLE ]");
-                    ui.monospace(" BUILD: RUST V2");
+                    ui.monospace(" [ PEACEVAULT CONSOLE ]");
+                    ui.monospace(" BUILD: RUST");
                     #[cfg(windows)]
                     ui.monospace(format!(
                         " AUTH: {}",
@@ -1316,7 +1405,7 @@ impl eframe::App for PeaceLockerApp {
 
         egui::CentralPanel::default().show(context, |ui| {
             ui.add_space(8.0);
-            ui.monospace(format!("ROOT / PEACELOCKER / {:?}", self.active_section));
+            ui.monospace(format!("ROOT / PEACEVAULT / {:?}", self.active_section));
             ui.separator();
             egui::ScrollArea::vertical()
                 .auto_shrink([false, false])
@@ -1334,9 +1423,9 @@ impl eframe::App for PeaceLockerApp {
 
         egui::TopBottomPanel::bottom("ascii_footer").show(context, |ui| {
             ui.horizontal(|ui| {
-                ui.monospace(" PEACELOCKER // TERMINAL INTERFACE");
+                ui.monospace(" PEACEVAULT // SECURE CONSOLE");
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.monospace(" [NAV] LEFT PANEL");
+                    ui.monospace(" [ARROWS] CHANGE SECTION");
                 });
             });
         });
