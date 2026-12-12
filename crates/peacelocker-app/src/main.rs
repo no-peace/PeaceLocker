@@ -1374,7 +1374,7 @@ impl eframe::App for PeaceLockerApp {
                     if section == AppSection::Overview && needs_initial_focus {
                         response.request_focus();
                     }
-                    if response.clicked() {
+                    if response.clicked() || response.has_focus() {
                         self.active_section = section;
                     }
                 }
