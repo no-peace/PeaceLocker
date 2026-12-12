@@ -43,7 +43,7 @@ pub struct SetupResult {
 /// Authenticated configuration session. Keep this object alive only while the
 /// app is unlocked. Dropping it releases the in-memory configuration.
 pub enum UnlockResult {
-    Authenticated(SecuritySession),
+    Authenticated(Box<SecuritySession>),
     Rejected { attempts_remaining: u8 },
     LockedOut { until_unix: u64 },
 }
@@ -113,7 +113,7 @@ impl SecuritySession {
         store.save(&config)?;
         match outcome {
             PinAuthOutcome::Authenticated => {
-                Ok(UnlockResult::Authenticated(Self { store, config }))
+                Ok(UnlockResult::Authenticated(Box::new(Self { store, config })))
             }
             PinAuthOutcome::Rejected { attempts_remaining } => {
                 Ok(UnlockResult::Rejected { attempts_remaining })
