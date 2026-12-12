@@ -374,7 +374,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     RegisterClassExW(&wc);
 
-    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, APP_HOST_CLASS, APP_NAME_L, WS_OVERLAPPEDWINDOW,
+    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, APP_HOST_CLASS, APP_NAME_L, WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT, CW_USEDEFAULT, 420, 320, nullptr, nullptr, hInst, nullptr);
     if (!hwnd) {
         CoUninitialize();
