@@ -232,6 +232,23 @@ Remove-Item Env:RUST_LOG
 
 There is currently no installer. Building the project creates a development executable; it does not install a Windows service or configure automatic startup.
 
+### One-command validation and release build
+
+From the repository root, run:
+
+```powershell
+.\\build.ps1
+```
+
+The script applies Rust formatting, checks the workspace, runs Clippy and tests, builds the optimized Windows app, and copies the executable to `dist\\PeaceVault.exe`. It does not invoke GitHub Actions.
+
+Optional switches:
+
+```powershell
+.\\build.ps1 -SkipTests
+.\\build.ps1 -SkipClippy
+```
+
 ## First launch and setup
 
 1. Launch PeaceVault with `cargo run -p peacelocker-app`.
@@ -433,7 +450,7 @@ PeaceLocker/
 │   ├── peacelocker-storage/       # encrypted configuration and legacy text parser
 │   ├── peacelocker-notifications/ # notification boundary
 │   └── peacelocker-windows/       # DPAPI and Windows monitoring adapters
-└── docs/
+├── og_files/                    # archived original C/C++ implementation and assets\n└── docs/
     ├── IMPLEMENTATION_STATUS.md
     ├── PEACELOCKER_V2_ARCHITECTURE.md
     ├── PEACELOCKER_V2_ROADMAP.md
