@@ -280,7 +280,7 @@ impl PeaceLockerApp {
     #[cfg(windows)]
     fn persist_rules(&mut self, rules: Vec<Rule>) -> bool {
         let Some(session) = self.security_session.as_mut() else {
-            self.rule_error = Some("Unlock PeaceLocker before changing persistent rules.".into());
+            self.rule_error = Some("Unlock PeaceVault before changing persistent rules.".into());
             return false;
         };
         let now = SystemTime::now()
@@ -1054,7 +1054,7 @@ impl PeaceLockerApp {
             #[cfg(windows)]
             if !can_edit {
                 ui.colored_label(egui::Color32::from_rgb(255, 190, 90),
-                    "LOCKED: unlock PeaceLocker in the Protection panel before editing persistent rules.");
+                    "LOCKED: unlock PeaceVault in the Protection panel before editing persistent rules.");
             }
             ui.add_enabled_ui(can_edit, |ui| {
                 egui::Grid::new("ascii_rule_editor")
@@ -1333,21 +1333,9 @@ impl eframe::App for PeaceLockerApp {
         egui::TopBottomPanel::top("ascii_header").show(context, |ui| {
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    ui.monospace(
-                        r"  ____  _____    _    ____ _____ _     ___   ____ _  _______ ____  ",
-                    );
-                    ui.monospace(
-                        r" |  _ \| ____|  / \  / ___| ____| |   / _ \ / ___| |/ / ____|  _ \ ",
-                    );
-                    ui.monospace(
-                        r" | |_) |  _|   / _ \| |   |  _| | |  | | | | |   | ' /|  _| | |_) |",
-                    );
-                    ui.monospace(
-                        r" |  __/| |___ / ___ \ |___| |___| |__| |_| | |___| . \| |___|  _ < ",
-                    );
-                    ui.monospace(
-                        r" |_|   |_____/_/   \_\____|_____|_____\___/ \____|_|\_\_____|_| \_\",
-                    );
+                    ui.heading(egui::RichText::new("PEACEVAULT").size(26.0).strong()
+                        .color(egui::Color32::from_rgb(255, 196, 92)));
+                    ui.monospace(" PRIVATE ACCESS // PROTECTION CONSOLE");
                 });
                 ui.separator();
                 ui.vertical(|ui| {
