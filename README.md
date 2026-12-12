@@ -253,16 +253,17 @@ Optional switches:
 
 1. Launch PeaceVault with `cargo run -p peacelocker-app`.
 2. On first launch, the startup gate displays **FIRST-TIME SETUP** automatically.
-3. Enter a passphrase between **6 and 128 UTF-8 bytes** in the first field. Enter it again in the confirmation field. A longer, unique passphrase is preferable to a short numeric PIN.
-5. Select **[ CREATE SECURE STORE ]**.
-6. PeaceVault creates the encrypted configuration under your Windows user profile and displays eight recovery codes.
-7. Copy or write the recovery codes to a secure offline location. Each code is single-use. Do not put them in source control, screenshots, chat messages, or an unencrypted text file.
+3. Enter a passphrase between **6 and 128 UTF-8 bytes** in the first field, then enter it again in the confirmation field. A longer, unique passphrase is preferable to a short numeric PIN.
+4. Select **[ CREATE SECURE VAULT ]**.
+5. PeaceVault creates the encrypted configuration under your Windows user profile and displays eight recovery codes.
+6. Copy or write the recovery codes to a secure offline location. Each code is single-use. Do not put them in source control, screenshots, chat messages, or an unencrypted text file.
 7. Select **[ I SAVED MY RECOVERY CODES ]** to clear the displayed codes from the application.
 8. The session is now unlocked and you can open the Rules panel.
 
 **Important:** The app currently has no recovery-code entry screen. The recovery codes are generated and stored as verifiers, and the backend recovery operation exists, but the user-facing recovery workflow is not connected. Keep your passphrase safe; do not treat the recovery codes as a currently usable substitute.
 
 On later launches, the startup gate displays **WELCOME BACK**. Enter the passphrase and select **[ UNLOCK PEACEVAULT ]**.
+
 After three consecutive incorrect attempts, the persisted lockout policy blocks further attempts for six hours.
 
 The lockout is persisted in the encrypted configuration. Changing the system clock backwards is treated as a fail-closed condition by the authentication logic; it is not a supported way to bypass the lockout.
