@@ -461,7 +461,7 @@ impl PeaceVaultApp {
             ui.vertical_centered(|ui| {
                 ui.add_space(42.0);
                 ui.heading(egui::RichText::new("Peace's Vault").size(34.0).strong().color(egui::Color32::from_rgb(255, 196, 92)));
-                ui.label(egui::RichText::new("PRIVATE ACCESS  /  SECURE VAULT").monospace().color(egui::Color32::from_rgb(197, 155, 125)));
+                ui.label(egui::RichText::new("PRIVATE ACCESS  /  SECURE VAULT").strong().color(egui::Color32::from_rgb(197, 155, 125)));
                 ui.add_space(24.0);
                 ui.group(|ui| {
                     ui.set_min_width(430.0);
@@ -474,7 +474,7 @@ impl PeaceVaultApp {
                             ui.horizontal(|ui| {
                                 for code in pair {
                                     ui.add_sized([190.0, 30.0], egui::Label::new(
-                                        egui::RichText::new(code).monospace().strong()
+                                        egui::RichText::new(code).strong()
                                     ).selectable(true));
                                 }
                             });
@@ -508,7 +508,7 @@ impl PeaceVaultApp {
                         }
                     }
                     ui.separator();
-                    ui.label(egui::RichText::new(&self.security_message).monospace());
+                    ui.label(egui::RichText::new(&self.security_message).strong());
                 });
                 ui.add_space(18.0);
                 ui.label(egui::RichText::new("Keyboard: Tab to move between fields · Enter to activate").small().color(egui::Color32::from_rgb(197, 155, 125)));
@@ -916,20 +916,20 @@ impl PeaceVaultApp {
         #[cfg(windows)]
         terminal_panel(ui, "PIN AUTHENTICATION", |ui| {
             if self.security_session.is_some() {
-                ui.monospace(" [ SESSION: UNLOCKED ]");
-                ui.monospace(" Your encrypted configuration is open in this process.");
+                ui.label(" [ SESSION: UNLOCKED ]");
+                ui.label(" Your encrypted configuration is open in this process.");
                 if self.recovery_codes.is_empty()
                     && ui
-                        .button(egui::RichText::new("[ LOCK PEACEVAULT ]").monospace())
+                        .button(egui::RichText::new("[ LOCK PEACEVAULT ]").strong())
                         .clicked()
                 {
                     self.lock_security();
                 }
                 if !self.recovery_codes.is_empty() {
-                    ui.monospace(" Save and acknowledge the recovery codes before locking.");
+                    ui.label(" Save and acknowledge the recovery codes before locking.");
                 }
             } else if self.security_configured {
-                ui.monospace(" [ SESSION: LOCKED ]");
+                ui.label(" [ SESSION: LOCKED ]");
                 ui.label("Enter your PIN or passphrase to unlock the encrypted configuration.");
                 ui.add(
                     egui::TextEdit::singleline(&mut self.pin_input)
@@ -938,13 +938,13 @@ impl PeaceVaultApp {
                         .desired_width(280.0),
                 );
                 if ui
-                    .button(egui::RichText::new("[ UNLOCK ]").monospace())
+                    .button(egui::RichText::new("[ UNLOCK ]").strong())
                     .clicked()
                 {
                     self.unlock_security();
                 }
             } else {
-                ui.monospace(" [ FIRST-RUN SETUP ]");
+                ui.label(" [ FIRST-RUN SETUP ]");
                 ui.label("Create a passphrase of 6–128 bytes. A longer passphrase is recommended.");
                 ui.add(
                     egui::TextEdit::singleline(&mut self.pin_input)
@@ -959,14 +959,14 @@ impl PeaceVaultApp {
                         .desired_width(280.0),
                 );
                 if ui
-                    .button(egui::RichText::new("[ CREATE SECURE STORE ]").monospace())
+                    .button(egui::RichText::new("[ CREATE SECURE STORE ]").strong())
                     .clicked()
                 {
                     self.setup_security();
                 }
             }
             ui.separator();
-            ui.monospace(format!(" STATUS: {}", self.security_message));
+            ui.label(format!(" STATUS: {}", self.security_message));
             if !self.recovery_codes.is_empty() {
                 ui.separator();
                 ui.colored_label(
@@ -977,14 +977,14 @@ impl PeaceVaultApp {
                     ui.horizontal(|ui| {
                         for code in pair {
                             ui.add(
-                                egui::Label::new(egui::RichText::new(code).monospace())
+                                egui::Label::new(egui::RichText::new(code).strong())
                                     .selectable(true),
                             );
                         }
                     });
                 }
                 if ui
-                    .button(egui::RichText::new("[ I SAVED MY RECOVERY CODES ]").monospace())
+                    .button(egui::RichText::new("[ I SAVED MY RECOVERY CODES ]").strong())
                     .clicked()
                 {
                     self.acknowledge_recovery_codes();
@@ -993,7 +993,7 @@ impl PeaceVaultApp {
         });
         #[cfg(not(windows))]
         terminal_panel(ui, "PIN AUTHENTICATION", |ui| {
-            ui.monospace(" PIN setup and DPAPI storage are available only on Windows.");
+            ui.label(" PIN setup and DPAPI storage are available only on Windows.");
         });
     }
 
@@ -1001,22 +1001,22 @@ impl PeaceVaultApp {
         terminal_panel(ui, "PROCESS MONITOR", |ui| {
             #[cfg(windows)]
             {
-                ui.monospace(format!(" STATE: {}", self.process_monitor_status));
-                ui.monospace(format!(
+                ui.label(format!(" STATE: {}", self.process_monitor_status));
+                ui.label(format!(
                     " INACCESSIBLE PROCESSES: {}",
                     self.inaccessible_count
                 ));
                 ui.horizontal(|ui| {
                     if self.process_monitor.is_none()
                         && ui
-                            .button(egui::RichText::new("[ START ]").monospace())
+                            .button(egui::RichText::new("[ START ]").strong())
                             .clicked()
                     {
                         self.start_process_monitor();
                     }
                     if self.process_monitor.is_some()
                         && ui
-                            .button(egui::RichText::new("[ STOP ]").monospace())
+                            .button(egui::RichText::new("[ STOP ]").strong())
                             .clicked()
                     {
                         self.stop_process_monitor();
@@ -1024,25 +1024,25 @@ impl PeaceVaultApp {
                 });
             }
             #[cfg(not(windows))]
-            ui.monospace(" Windows process enumeration is unavailable.");
+            ui.label(" Windows process enumeration is unavailable.");
         });
         ui.add_space(8.0);
         terminal_panel(ui, "EXPLORER MONITOR", |ui| {
             #[cfg(windows)]
             {
-                ui.monospace(format!(" STATE: {}", self.explorer_status));
-                ui.monospace(format!(" TRACKED WINDOWS: {}", self.explorer_window_count));
+                ui.label(format!(" STATE: {}", self.explorer_status));
+                ui.label(format!(" TRACKED WINDOWS: {}", self.explorer_window_count));
                 ui.horizontal(|ui| {
                     if self.explorer_monitor.is_none()
                         && ui
-                            .button(egui::RichText::new("[ START ]").monospace())
+                            .button(egui::RichText::new("[ START ]").strong())
                             .clicked()
                     {
                         self.start_explorer_monitor();
                     }
                     if self.explorer_monitor.is_some()
                         && ui
-                            .button(egui::RichText::new("[ STOP ]").monospace())
+                            .button(egui::RichText::new("[ STOP ]").strong())
                             .clicked()
                     {
                         self.stop_explorer_monitor();
@@ -1050,25 +1050,25 @@ impl PeaceVaultApp {
                 });
             }
             #[cfg(not(windows))]
-            ui.monospace(" Explorer COM monitoring is unavailable.");
+            ui.label(" Explorer COM monitoring is unavailable.");
         });
         ui.add_space(8.0);
         terminal_panel(ui, "BROWSER HOST MONITOR", |ui| {
             #[cfg(windows)]
             {
-                ui.monospace(format!(" STATE: {}", self.browser_status));
-                ui.monospace(format!(" LAST HOST: {}", self.browser_last_host));
+                ui.label(format!(" STATE: {}", self.browser_status));
+                ui.label(format!(" LAST HOST: {}", self.browser_last_host));
                 ui.horizontal(|ui| {
                     if self.browser_monitor.is_none()
                         && ui
-                            .button(egui::RichText::new("[ START ]").monospace())
+                            .button(egui::RichText::new("[ START ]").strong())
                             .clicked()
                     {
                         self.start_browser_monitor();
                     }
                     if self.browser_monitor.is_some()
                         && ui
-                            .button(egui::RichText::new("[ STOP ]").monospace())
+                            .button(egui::RichText::new("[ STOP ]").strong())
                             .clicked()
                     {
                         self.stop_browser_monitor();
@@ -1076,13 +1076,13 @@ impl PeaceVaultApp {
                 });
             }
             #[cfg(not(windows))]
-            ui.monospace(" Browser UI Automation is unavailable.");
+            ui.label(" Browser UI Automation is unavailable.");
         });
         if let Some(error) = &self.monitor_error {
             ui.colored_label(egui::Color32::LIGHT_RED, format!("MONITOR ERROR: {error}"));
         }
         ui.add_space(8.0);
-        ui.monospace(" All observers are opt-in and read-only. No blocking or enforcement occurs.");
+        ui.label(" All observers are opt-in and read-only. No blocking or enforcement occurs.");
     }
 
     fn show_rules(&mut self, ui: &mut egui::Ui) {
@@ -1102,14 +1102,14 @@ impl PeaceVaultApp {
                     .num_columns(2)
                     .spacing([10.0, 8.0])
                     .show(ui, |ui| {
-                        ui.monospace("NAME");
+                        ui.label("NAME");
                         ui.add(
                             egui::TextEdit::singleline(&mut self.rule_label)
                                 .hint_text("Rule label")
                                 .desired_width(300.0),
                         );
                         ui.end_row();
-                        ui.monospace("TYPE");
+                        ui.label("TYPE");
                         egui::ComboBox::from_id_salt("ascii_rule_kind")
                             .selected_text(match self.rule_kind {
                                 RuleTargetKind::ProcessName => "Process name",
@@ -1140,7 +1140,7 @@ impl PeaceVaultApp {
                                 );
                             });
                         ui.end_row();
-                        ui.monospace("TARGET");
+                        ui.label("TARGET");
                         ui.add(
                             egui::TextEdit::singleline(&mut self.rule_target)
                                 .hint_text(match self.rule_kind {
@@ -1152,7 +1152,7 @@ impl PeaceVaultApp {
                                 .desired_width(300.0),
                         );
                         ui.end_row();
-                        ui.monospace("ACTION");
+                        ui.label("ACTION");
                         egui::ComboBox::from_id_salt("ascii_rule_action")
                             .selected_text(match self.rule_action {
                                 RuleAction::Block => "Block (not enforced)",
@@ -1180,7 +1180,7 @@ impl PeaceVaultApp {
                             } else {
                                 "[ ADD RULE ]"
                             })
-                            .monospace(),
+                            .strong(),
                         )
                         .clicked()
                     {
@@ -1188,7 +1188,7 @@ impl PeaceVaultApp {
                     }
                     if self.editing_rule_id.is_some()
                         && ui
-                            .button(egui::RichText::new("[ CANCEL ]").monospace())
+                            .button(egui::RichText::new("[ CANCEL ]").strong())
                             .clicked()
                     {
                         self.editing_rule_id = None;
@@ -1206,7 +1206,7 @@ impl PeaceVaultApp {
         terminal_panel(ui, "SAVED RULES", |ui| {
             let rules = self.core.snapshot().rules;
             if rules.is_empty() {
-                ui.monospace(" [ EMPTY ] no rules configured");
+                ui.label(" [ EMPTY ] no rules configured");
             }
             for rule in rules {
                 ui.horizontal_wrapped(|ui| {
@@ -1216,20 +1216,20 @@ impl PeaceVaultApp {
                         egui::Checkbox::new(
                             &mut enabled,
                             egui::RichText::new(if rule.enabled { "[ON]" } else { "[OFF]" })
-                                .monospace(),
+                                .strong(),
                         ),
                     );
                     if response.changed() {
                         self.set_rule_enabled(rule.id, enabled);
                     }
-                    ui.monospace(format!(
+                    ui.label(format!(
                         "{} :: {:?} :: {} :: {:?}",
                         rule.label, rule.target_kind, rule.target, rule.action
                     ));
                     if ui
                         .add_enabled(
                             can_edit,
-                            egui::Button::new(egui::RichText::new("[EDIT]").monospace()),
+                            egui::Button::new(egui::RichText::new("[EDIT]").strong()),
                         )
                         .clicked()
                     {
@@ -1238,7 +1238,7 @@ impl PeaceVaultApp {
                     if ui
                         .add_enabled(
                             can_edit,
-                            egui::Button::new(egui::RichText::new("[DEL]").monospace()),
+                            egui::Button::new(egui::RichText::new("[DEL]").strong()),
                         )
                         .clicked()
                     {
@@ -1248,41 +1248,41 @@ impl PeaceVaultApp {
             }
         });
         ui.add_space(6.0);
-        ui.monospace(
+        ui.label(
             " RULE ACTIONS ARE POLICY LABELS ONLY. NO PROCESS, FOLDER OR WEBSITE IS BLOCKED.",
         );
     }
 
     fn show_activity(&mut self, ui: &mut egui::Ui) {
         terminal_panel(ui, "LIVE ACTIVITY", |ui| {
-            ui.monospace(format!(" LAST EVENT: {}", self.last_event));
-            ui.monospace(format!(" POLICY MATCHES: {}", self.matched_rule_count));
-            ui.monospace(format!(" QUEUE DEPTH: {}", self.event_queue.len()));
-            ui.monospace(format!(
+            ui.label(format!(" LAST EVENT: {}", self.last_event));
+            ui.label(format!(" POLICY MATCHES: {}", self.matched_rule_count));
+            ui.label(format!(" QUEUE DEPTH: {}", self.event_queue.len()));
+            ui.label(format!(
                 " DROPPED EVENTS: {}",
                 self.event_queue.dropped_count()
             ));
             ui.separator();
-            ui.monospace(" This is live in-memory telemetry only.");
-            ui.monospace(" Durable event history has not been implemented.");
+            ui.label(" This is live in-memory telemetry only.");
+            ui.label(" Durable event history has not been implemented.");
         });
     }
 
     fn show_security(&mut self, ui: &mut egui::Ui) {
         terminal_panel(ui, "SECURITY MODEL", |ui| {
-            ui.monospace(" ENCRYPTION : AES-256-GCM");
-            ui.monospace(" KEY WRAP   : Windows DPAPI / current user");
-            ui.monospace(" PIN HASH   : Argon2id");
-            ui.monospace(" LOCKOUT    : 3 failed attempts / 6 hours");
-            ui.monospace(" RECOVERY   : 8 one-time 128-bit codes");
+            ui.label(" ENCRYPTION : AES-256-GCM");
+            ui.label(" KEY WRAP   : Windows DPAPI / current user");
+            ui.label(" PIN HASH   : Argon2id");
+            ui.label(" LOCKOUT    : 3 failed attempts / 6 hours");
+            ui.label(" RECOVERY   : 8 one-time 128-bit codes");
             ui.separator();
-            ui.monospace(
+            ui.label(
                 " The PIN gates the app session; it is not used to derive the encryption key.",
             );
-            ui.monospace(" DPAPI protects the data key for the current Windows user.");
-            ui.monospace(" Local administrators and malware in the same user session are outside the protection guarantee.");
+            ui.label(" DPAPI protects the data key for the current Windows user.");
+            ui.label(" Local administrators and malware in the same user session are outside the protection guarantee.");
             if ui
-                .button(egui::RichText::new("[ OPEN PIN / RECOVERY ]").monospace())
+                .button(egui::RichText::new("[ OPEN PIN / RECOVERY ]").strong())
                 .clicked()
             {
                 self.active_section = AppSection::Protection;
@@ -1292,20 +1292,20 @@ impl PeaceVaultApp {
 
     fn show_notifications(&mut self, ui: &mut egui::Ui) {
         terminal_panel(ui, "NOTIFICATION OUTPUT", |ui| {
-            ui.monospace(" [ DISABLED ] notification delivery is not implemented yet.");
-            ui.monospace(" No webhook requests or background network activity are performed.");
+            ui.label(" [ DISABLED ] notification delivery is not implemented yet.");
+            ui.label(" No webhook requests or background network activity are performed.");
         });
     }
 
     fn show_settings(&mut self, ui: &mut egui::Ui) {
         terminal_panel(ui, "APPLICATION SETTINGS", |ui| {
-            ui.monospace(" INTERFACE ........ ASCII / MONOSPACE TERMINAL");
-            ui.monospace(" MONITORING ....... MANUAL OPT-IN");
-            ui.monospace(" ACTIVITY HISTORY . IN-MEMORY ONLY");
-            ui.monospace(" AUTO START ....... NOT CONNECTED");
-            ui.monospace(" SHELL INTEGRATION  NOT CONNECTED");
+            ui.label(" INTERFACE ........ ASCII / MONOSPACE TERMINAL");
+            ui.label(" MONITORING ....... MANUAL OPT-IN");
+            ui.label(" ACTIVITY HISTORY . IN-MEMORY ONLY");
+            ui.label(" AUTO START ....... NOT CONNECTED");
+            ui.label(" SHELL INTEGRATION  NOT CONNECTED");
             ui.separator();
-            ui.monospace(
+            ui.label(
                 " Settings are not exposed as editable controls until persistence is wired.",
             );
         });
