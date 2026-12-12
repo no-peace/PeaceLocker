@@ -382,7 +382,7 @@ impl PeaceLockerApp {
         match SecuritySession::setup(path, pin.as_bytes(), now) {
             Ok((session, setup)) => {
                 self.recovery_codes = setup.recovery_codes;
-                self.activate_security_session(*session);
+                self.activate_security_session(session);
                 self.security_message =
                     "SETUP COMPLETE // save the one-time recovery codes below".into();
             }
@@ -404,7 +404,7 @@ impl PeaceLockerApp {
             .as_secs();
         match SecuritySession::unlock(path, pin.as_bytes(), now) {
             Ok(UnlockResult::Authenticated(session)) => {
-                self.activate_security_session(session);
+                self.activate_security_session(*session);
             }
             Ok(UnlockResult::Rejected { attempts_remaining }) => {
                 self.security_message =
