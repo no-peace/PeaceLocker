@@ -390,7 +390,7 @@ impl PeaceVaultApp {
         match SecuritySession::setup(path, pin.as_bytes(), now) {
             Ok((session, setup)) => {
                 self.recovery_codes = setup.recovery_codes;
-                self.activate_security_session(*session);
+                self.activate_security_session(session);
                 self.security_message =
                     "SETUP COMPLETE // save the one-time recovery codes below".into();
             }
@@ -1332,11 +1332,11 @@ impl eframe::App for PeaceVaultApp {
         visuals.override_text_color = Some(egui::Color32::from_rgb(255, 242, 214));
         visuals.selection.bg_fill = egui::Color32::from_rgb(88, 36, 28);
         visuals.widgets.noninteractive.bg_fill = egui::Color32::from_rgb(35, 13, 13);
-        visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(88, 36, 28));
+        visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(88, 36, 28));
         visuals.widgets.inactive.bg_fill = egui::Color32::from_rgb(53, 22, 18);
-        visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(145, 73, 50));
+        visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(145, 73, 50));
         visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(80, 32, 24);
-        visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(255, 188, 64));
+        visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(255, 188, 64));
         visuals.widgets.active.bg_fill = egui::Color32::from_rgb(110, 48, 28);
         visuals.hyperlink_color = egui::Color32::from_rgb(255, 196, 92);
         context.set_visuals(visuals);
@@ -1440,7 +1440,7 @@ impl eframe::App for PeaceVaultApp {
 fn terminal_panel(ui: &mut egui::Ui, title: &str, add_contents: impl FnOnce(&mut egui::Ui)) {
     egui::Frame::group(ui.style())
         .fill(egui::Color32::from_rgb(35, 13, 13))
-        .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(88, 36, 28)))
+        .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(88, 36, 28)))
         .show(ui, |ui| {
             ui.heading(egui::RichText::new(title)
                 .size(15.0).strong()
