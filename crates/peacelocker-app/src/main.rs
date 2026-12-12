@@ -1316,11 +1316,15 @@ impl eframe::App for PeaceVaultApp {
         let mut visuals = egui::Visuals::dark();
         visuals.panel_fill = egui::Color32::from_rgb(19, 8, 8);
         visuals.window_fill = egui::Color32::from_rgb(35, 13, 13);
-        visuals.extreme_bg_color = egui::Color32::from_rgb(14, 5, 5);
+        visuals.extreme_bg_color = egui::Color32::from_rgb(25, 10, 10);
         visuals.override_text_color = Some(egui::Color32::from_rgb(255, 242, 214));
         visuals.selection.bg_fill = egui::Color32::from_rgb(88, 36, 28);
+        visuals.widgets.noninteractive.bg_fill = egui::Color32::from_rgb(35, 13, 13);
+        visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(88, 36, 28));
         visuals.widgets.inactive.bg_fill = egui::Color32::from_rgb(53, 22, 18);
+        visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(145, 73, 50));
         visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(80, 32, 24);
+        visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(255, 188, 64));
         visuals.widgets.active.bg_fill = egui::Color32::from_rgb(110, 48, 28);
         visuals.hyperlink_color = egui::Color32::from_rgb(255, 196, 92);
         context.set_visuals(visuals);
@@ -1332,113 +1336,50 @@ impl eframe::App for PeaceVaultApp {
         #[cfg(windows)]
         self.drain_browser_messages();
 
-        // The original app's first-run PIN setup was a dedicated startup dialog.
-        // Keep setup/unlock and one-time recovery-code acknowledgement ahead of the dashboard.
         #[cfg(windows)]
         if self.security_session.is_none() || !self.recovery_codes.is_empty() {
             self.show_startup_gate(context);
             return;
         }
 
-        // Use egui's spatial focus graph for directional keyboard navigation.
-        // Arrow keys cycle the main navigation when no text field is being edited.
-        // egui 0.31 does not expose a public spatial-focus movement API.
-        if !context.wants_keyboard_input() {
-            let delta = context.input(|input| {
-                if input.key_pressed(egui::Key::ArrowDown)
-                    || input.key_pressed(egui::Key::ArrowRight)
-                {
-                    Some(1_isize)
-                } else if input.key_pressed(egui::Key::ArrowUp)
-                    || input.key_pressed(egui::Key::ArrowLeft)
-                {
-                    Some(-1_isize)
-                } else {
-                    None
-                }
-            });
-            if let Some(delta) = delta {
-                let current = AppSection::ALL
-                    .iter()
-                    .position(|(section, _)| *section == self.active_section)
-                    .unwrap_or(0);
-                let next =
-                    (current as isize + delta).rem_euclid(AppSection::ALL.len() as isize) as usize;
-                self.active_section = AppSection::ALL[next].0;
-            }
-        }
-
-        egui::TopBottomPanel::top("ascii_header").show(context, |ui| {
+        egui::TopBottomPanel::top("peacevault_header").show(context, |ui| {
+            ui.add_space(5.0);
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    ui.heading(
-                        egui::RichText::new("PEACEVAULT")
-                            .size(26.0)
-                            .strong()
-                            .color(egui::Color32::from_rgb(255, 196, 92)),
-                    );
-                    ui.monospace(" PRIVATE ACCESS // PROTECTION CONSOLE");
+                    ui.heading(egui::RichText::new("Peace's Vault")
+                        .size(29.0).strong()
+                        .color(egui::Color32::from_rgb(255, 196, 92)));
+                    ui.label(egui::RichText::new("Dashboard")
+                        .size(13.0).color(egui::Color32::from_rgb(197, 155, 125)));
                 });
+                ui.add_space(20.0);
                 ui.separator();
                 ui.vertical(|ui| {
-                    ui.monospace(" [ PEACEVAULT CONSOLE ]");
-                    ui.monospace(" BUILD: RUST");
+                    ui.label(egui::RichText::new("PEACEVAULT").strong()
+                        .color(egui::Color32::from_rgb(255, 188, 64)));
+                    ui.label("PRIVATE ACCESS  /  WINDOWS");
                     #[cfg(windows)]
-                    ui.monospace(format!(
-                        " AUTH: {}",
-                        if self.security_session.is_some() {
-                            "UNLOCKED"
-                        } else {
-                            "LOCKED"
-                        }
-                    ));
+                    ui.label(format!("SESSION: {}", if self.security_session.is_some() { "UNLOCKED" } else { "LOCKED" }));
                     #[cfg(not(windows))]
-                    ui.monospace(" AUTH: WINDOWS ONLY");
+                    ui.label("SESSION: WINDOWS ONLY");
                 });
             });
+            ui.add_space(5.0);
+            ui.separator();
         });
 
-        egui::SidePanel::left("ascii_navigation")
-            .resizable(false)
-            .default_width(190.0)
-            .show(context, |ui| {
-                ui.add_space(8.0);
-                ui.monospace("+--[ NAVIGATION ]--+");
-                ui.separator();
-                let needs_initial_focus = context.memory(|memory| memory.focused().is_none());
-                for (section, label) in AppSection::ALL {
-                    let response = ui.selectable_label(
-                        self.active_section == section,
-                        egui::RichText::new(label).monospace(),
-                    );
-                    if section == AppSection::Overview && needs_initial_focus {
-                        response.request_focus();
-                    }
-                    if response.clicked() || response.has_focus() {
-                        self.active_section = section;
-                    }
-                }
-                ui.separator();
-                ui.monospace("+--[ SYSTEM ]--+");
-                ui.monospace(" APP ........ ONLINE");
-                ui.monospace(format!(
-                    " RULES ...... {}",
-                    self.core.snapshot().rules.len()
-                ));
-                ui.monospace(format!(" MATCHES .... {}", self.matched_rule_count));
-                ui.add_space(12.0);
-                if ui
-                    .button(egui::RichText::new("[ HOME ]").monospace())
-                    .clicked()
-                {
-                    self.active_section = AppSection::Overview;
-                }
-            });
-
         egui::CentralPanel::default().show(context, |ui| {
-            ui.add_space(8.0);
-            ui.monospace(format!("ROOT / PEACEVAULT / {:?}", self.active_section));
-            ui.separator();
+            if self.active_section != AppSection::Overview {
+                ui.horizontal_wrapped(|ui| {
+                    for (section, label) in AppSection::ALL {
+                        let clean_label = label.trim_start_matches(|c: char| c == '[' || c.is_ascii_digit() || c == ']');
+                        if ui.selectable_label(self.active_section == section, clean_label.trim()).clicked() {
+                            self.active_section = section;
+                        }
+                    }
+                });
+                ui.separator();
+            }
             egui::ScrollArea::vertical()
                 .auto_shrink([false, false])
                 .show(ui, |ui| match self.active_section {
@@ -1453,11 +1394,14 @@ impl eframe::App for PeaceVaultApp {
                 });
         });
 
-        egui::TopBottomPanel::bottom("ascii_footer").show(context, |ui| {
+        egui::TopBottomPanel::bottom("peacevault_footer").show(context, |ui| {
             ui.horizontal(|ui| {
-                ui.monospace(" PEACEVAULT // SECURE CONSOLE");
+                ui.label(egui::RichText::new("PEACEVAULT").strong()
+                    .color(egui::Color32::from_rgb(255, 188, 64)));
+                ui.label("Private protection console");
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.monospace(" [ARROWS] MOVE FOCUS // ENTER SELECT");
+                    ui.label(egui::RichText::new("PeaceVault  •  Rust")
+                        .color(egui::Color32::from_rgb(197, 155, 125)));
                 });
             });
         });
@@ -1473,11 +1417,14 @@ impl eframe::App for PeaceVaultApp {
 }
 
 fn terminal_panel(ui: &mut egui::Ui, title: &str, add_contents: impl FnOnce(&mut egui::Ui)) {
-    ui.group(|ui| {
-        ui.monospace(format!("+--[ {title} ]"));
-        ui.separator();
-        add_contents(ui);
-        ui.separator();
-        ui.monospace("+--------------------------------------------------------------+");
-    });
+    egui::Frame::group(ui.style())
+        .fill(egui::Color32::from_rgb(35, 13, 13))
+        .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(88, 36, 28)))
+        .show(ui, |ui| {
+            ui.heading(egui::RichText::new(title)
+                .size(15.0).strong()
+                .color(egui::Color32::from_rgb(255, 196, 92)));
+            ui.separator();
+            add_contents(ui);
+        });
 }
