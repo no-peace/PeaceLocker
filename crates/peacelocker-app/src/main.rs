@@ -814,103 +814,89 @@ impl PeaceVaultApp {
     fn show_overview(&mut self, ui: &mut egui::Ui) {
         let rules = self.core.snapshot().rules;
         ui.columns(2, |columns| {
-            terminal_panel(&mut columns[0], "SAVED PROTECTION RULES", |ui| {
-                if rules.is_empty() {
-                    ui.monospace(" [ EMPTY ] no rules configured");
-                }
-                for rule in rules.iter().take(12) {
-                    ui.horizontal_wrapped(|ui| {
-                        ui.monospace(if rule.enabled { "[ON]" } else { "[OFF]" });
-                        ui.monospace(format!(
-                            "{} · {:?} · {}",
-                            rule.label, rule.target_kind, rule.target
-                        ));
-                    });
-                    ui.add_space(3.0);
-                }
-                if rules.len() > 12 {
-                    ui.monospace(format!(" + {} more rule(s)", rules.len() - 12));
-                }
+            terminal_panel(&mut columns[0], "PROTECTED ITEMS", |ui| {
+                ui.horizontal(|ui| {
+                    ui.strong("STATUS");
+                    ui.add_space(18.0);
+                    ui.strong("TYPE / NAME");
+                    ui.add_space(24.0);
+                    ui.strong("TARGET");
+                });
                 ui.separator();
-                ui.monospace(" RULES ARE STORED POLICIES; THEY DO NOT BLOCK CONTENT YET.");
+                if rules.is_empty() {
+                    ui.add_space(18.0);
+                    ui.vertical_centered(|ui| {
+                        ui.label(egui::RichText::new("No protected items yet").strong());
+                        ui.label(egui::RichText::new("Add an app, folder, or website rule to get started.")
+                            .color(egui::Color32::from_rgb(197, 155, 125)));
+                    });
+                }
+                for rule in rules.iter().take(14) {
+                    ui.horizontal(|ui| {
+                        ui.label(egui::RichText::new(if rule.enabled { "● ON" } else { "○ OFF" })
+                            .color(if rule.enabled { egui::Color32::from_rgb(255, 188, 64) } else { egui::Color32::from_rgb(197, 155, 125) }));
+                        ui.label(egui::RichText::new(format!("{:?}", rule.target_kind)).strong());
+                        ui.label(rule.label.clone());
+                    });
+                    ui.add(egui::Label::new(egui::RichText::new(format!("   {}", rule.target))
+                        .color(egui::Color32::from_rgb(197, 155, 125))).wrap());
+                    ui.separator();
+                }
+                if rules.len() > 14 {
+                    ui.label(format!("+ {} more item(s)", rules.len() - 14));
+                }
+                ui.label(egui::RichText::new("Rules are saved policies; enforcement is not implemented yet.")
+                    .small().color(egui::Color32::from_rgb(255, 190, 90)));
             });
-
             terminal_panel(&mut columns[1], "QUICK ACTIONS", |ui| {
-                if ui
-                    .button(egui::RichText::new("[ ADD / MANAGE RULES ]").monospace())
-                    .clicked()
-                {
-                    self.active_section = AppSection::Rules;
+                let actions = [
+                    ("Add / Manage Rules", AppSection::Rules),
+                    ("Monitoring", AppSection::Monitoring),
+                    ("Security / PIN", AppSection::Protection),
+                    ("Activity History", AppSection::Activity),
+                    ("Security Information", AppSection::Security),
+                    ("Notifications", AppSection::Notifications),
+                    ("Application Settings", AppSection::Settings),
+                ];
+                for (label, section) in actions {
+                    if ui.add_sized([ui.available_width(), 36.0], egui::Button::new(
+                        egui::RichText::new(label).strong()
+                    )).clicked() {
+                        self.active_section = section;
+                    }
+                    ui.add_space(5.0);
                 }
-                if ui
-                    .button(egui::RichText::new("[ SECURITY / PIN ]").monospace())
-                    .clicked()
+                #[cfg(windows)]
+                if self.security_session.is_some()
+                    && ui.add_sized([ui.available_width(), 36.0], egui::Button::new("Lock PeaceVault")).clicked()
                 {
-                    self.active_section = AppSection::Protection;
-                }
-                if ui
-                    .button(egui::RichText::new("[ MONITORING ]").monospace())
-                    .clicked()
-                {
-                    self.active_section = AppSection::Monitoring;
-                }
-                if ui
-                    .button(egui::RichText::new("[ ACTIVITY ]").monospace())
-                    .clicked()
-                {
-                    self.active_section = AppSection::Activity;
-                }
-                if ui
-                    .button(egui::RichText::new("[ SETTINGS ]").monospace())
-                    .clicked()
-                {
-                    self.active_section = AppSection::Settings;
+                    self.lock_security();
                 }
             });
         });
-
-        ui.add_space(8.0);
-        terminal_panel(ui, "SYSTEM STATUS", |ui| {
-            ui.monospace(" [ STATUS ]");
-            ui.monospace(" application ........ ONLINE");
-            #[cfg(windows)]
-            ui.monospace(format!(
-                " security ........... {}",
-                if self.security_session.is_some() {
-                    "UNLOCKED"
-                } else if self.security_configured {
-                    "LOCKED"
-                } else {
-                    "NOT CONFIGURED"
-                }
-            ));
-            #[cfg(not(windows))]
-            ui.monospace(" security ........... WINDOWS ONLY");
-            ui.monospace(format!(
-                " policy rules ....... {}",
-                self.core.snapshot().rules.len()
-            ));
-            ui.monospace(format!(" policy matches .... {}", self.matched_rule_count));
-            ui.monospace(format!(
-                " event queue drops .. {}",
-                self.event_queue.dropped_count()
-            ));
+        ui.add_space(10.0);
+        terminal_panel(ui, "VAULT STATUS", |ui| {
+            ui.columns(3, |cells| {
+                cells[0].label(egui::RichText::new("APPLICATION").small().color(egui::Color32::from_rgb(197, 155, 125)));
+                cells[0].heading(egui::RichText::new("ONLINE").color(egui::Color32::from_rgb(255, 188, 64)));
+                cells[1].label(egui::RichText::new("PROTECTION RULES").small().color(egui::Color32::from_rgb(197, 155, 125)));
+                cells[1].heading(rules.len().to_string());
+                cells[2].label(egui::RichText::new("POLICY MATCHES").small().color(egui::Color32::from_rgb(197, 155, 125)));
+                cells[2].heading(self.matched_rule_count.to_string());
+            });
             ui.separator();
-            ui.monospace(" [ MONITORS ]");
             #[cfg(windows)]
-            {
-                ui.monospace(format!(
-                    " process ............ {}",
-                    self.process_monitor_status
-                ));
-                ui.monospace(format!(" explorer ........... {}", self.explorer_status));
-                ui.monospace(format!(" browser ............ {}", self.browser_status));
-            }
+            ui.horizontal_wrapped(|ui| {
+                ui.label(format!("PROCESS: {}", self.process_monitor_status));
+                ui.separator();
+                ui.label(format!("EXPLORER: {}", self.explorer_status));
+                ui.separator();
+                ui.label(format!("BROWSER: {}", self.browser_status));
+            });
             #[cfg(not(windows))]
-            ui.monospace(" Windows monitoring is unavailable on this platform.");
-            ui.separator();
-            ui.monospace(format!(" last event: {}", self.last_event));
-            ui.monospace(" NOTE: observations and rule matches are informational only.");
+            ui.label("Windows monitoring is unavailable on this platform.");
+            ui.label(egui::RichText::new(format!("LATEST EVENT: {}", self.last_event))
+                .color(egui::Color32::from_rgb(197, 155, 125)));
         });
     }
 
