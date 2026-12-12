@@ -804,39 +804,67 @@ impl PeaceLockerApp {
 
 impl PeaceLockerApp {
     fn show_overview(&mut self, ui: &mut egui::Ui) {
-        terminal_panel(ui, "SYSTEM OVERVIEW", |ui| {
+        let rules = self.core.snapshot().rules;
+        ui.columns(2, |columns| {
+            terminal_panel(&mut columns[0], "SAVED PROTECTION RULES", |ui| {
+                if rules.is_empty() {
+                    ui.monospace(" [ EMPTY ] no rules configured");
+                }
+                for rule in rules.iter().take(12) {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.monospace(if rule.enabled { "[ON]" } else { "[OFF]" });
+                        ui.monospace(format!(
+                            "{} · {:?} · {}",
+                            rule.label, rule.target_kind, rule.target
+                        ));
+                    });
+                    ui.add_space(3.0);
+                }
+                if rules.len() > 12 {
+                    ui.monospace(format!(" + {} more rule(s)", rules.len() - 12));
+                }
+                ui.separator();
+                ui.monospace(" RULES ARE STORED POLICIES; THEY DO NOT BLOCK CONTENT YET.");
+            });
+
+            terminal_panel(&mut columns[1], "QUICK ACTIONS", |ui| {
+                if ui.button(egui::RichText::new("[ ADD / MANAGE RULES ]").monospace()).clicked() {
+                    self.active_section = AppSection::Rules;
+                }
+                if ui.button(egui::RichText::new("[ SECURITY / PIN ]").monospace()).clicked() {
+                    self.active_section = AppSection::Protection;
+                }
+                if ui.button(egui::RichText::new("[ MONITORING ]").monospace()).clicked() {
+                    self.active_section = AppSection::Monitoring;
+                }
+                if ui.button(egui::RichText::new("[ ACTIVITY ]").monospace()).clicked() {
+                    self.active_section = AppSection::Activity;
+                }
+                if ui.button(egui::RichText::new("[ SETTINGS ]").monospace()).clicked() {
+                    self.active_section = AppSection::Settings;
+                }
+            });
+        });
+
+        ui.add_space(8.0);
+        terminal_panel(ui, "SYSTEM STATUS", |ui| {
             ui.monospace(" [ STATUS ]");
-            ui.monospace(format!(" application ........ ONLINE"));
+            ui.monospace(" application ........ ONLINE");
             #[cfg(windows)]
             ui.monospace(format!(
                 " security ........... {}",
-                if self.security_session.is_some() {
-                    "UNLOCKED"
-                } else if self.security_configured {
-                    "LOCKED"
-                } else {
-                    "NOT CONFIGURED"
-                }
+                if self.security_session.is_some() { "UNLOCKED" } else if self.security_configured { "LOCKED" } else { "NOT CONFIGURED" }
             ));
             #[cfg(not(windows))]
             ui.monospace(" security ........... WINDOWS ONLY");
-            ui.monospace(format!(
-                " policy rules ....... {}",
-                self.core.snapshot().rules.len()
-            ));
+            ui.monospace(format!(" policy rules ....... {}", self.core.snapshot().rules.len()));
             ui.monospace(format!(" policy matches .... {}", self.matched_rule_count));
-            ui.monospace(format!(
-                " event queue drops .. {}",
-                self.event_queue.dropped_count()
-            ));
+            ui.monospace(format!(" event queue drops .. {}", self.event_queue.dropped_count()));
             ui.separator();
             ui.monospace(" [ MONITORS ]");
             #[cfg(windows)]
             {
-                ui.monospace(format!(
-                    " process ............ {}",
-                    self.process_monitor_status
-                ));
+                ui.monospace(format!(" process ............ {}", self.process_monitor_status));
                 ui.monospace(format!(" explorer ........... {}", self.explorer_status));
                 ui.monospace(format!(" browser ............ {}", self.browser_status));
             }
@@ -845,29 +873,6 @@ impl PeaceLockerApp {
             ui.separator();
             ui.monospace(format!(" last event: {}", self.last_event));
             ui.monospace(" NOTE: observations and rule matches are informational only.");
-        });
-        ui.add_space(8.0);
-        terminal_panel(ui, "QUICK ACTIONS", |ui| {
-            ui.horizontal_wrapped(|ui| {
-                if ui
-                    .button(egui::RichText::new("[ OPEN RULES ]").monospace())
-                    .clicked()
-                {
-                    self.active_section = AppSection::Rules;
-                }
-                if ui
-                    .button(egui::RichText::new("[ SECURITY ]").monospace())
-                    .clicked()
-                {
-                    self.active_section = AppSection::Protection;
-                }
-                if ui
-                    .button(egui::RichText::new("[ MONITORS ]").monospace())
-                    .clicked()
-                {
-                    self.active_section = AppSection::Monitoring;
-                }
-            });
         });
     }
 
